@@ -544,7 +544,7 @@
             <div class="header-actions">
                 <button class="btn-accent" onclick="openModal()">➕ 新規マッチ登録</button>
                 <button onclick="fetchSplatoonSchedule(true)">🔄 スケジュール更新</button>
-                <button onclick="openConfigModal()">⚙️ ステージ・モード・ブキ管理</button>
+                <button onclick="openConfigModal()">⚙️ ステージ・モード・ブキ・シーズン管理</button>
                 <button onclick="exportJSON()">JSON出力 (全データ)</button>
                 <button onclick="document.getElementById('importFile').click()">JSONインポート</button>
                 <input type="file" id="importFile" style="display:none" accept=".json" onchange="importJSON(event)">
@@ -926,11 +926,28 @@
         </div>
     </div>
 
-    <!-- モーダル：ステージ・モード・ブキ管理 -->
+    <!-- モーダル：ステージ・モード・ブキ・シーズン管理 -->
     <div class="modal-overlay" id="configModal">
         <div class="modal-content">
             <button class="modal-close" onclick="closeConfigModal()">&times;</button>
-            <h2 style="margin-bottom: 16px; color: var(--accent-yellow);">⚙️ ステージ・モード・ブキ管理 (IndexedDB 永続化)</h2>
+            <h2 style="margin-bottom: 16px; color: var(--accent-yellow);">⚙️ ステージ・モード・ブキ・シーズン管理 (IndexedDB 永続化)</h2>
+
+            <div style="margin-bottom: 24px;">
+                <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 8px;">🗓️ シーズン追加・一覧</h3>
+                <div class="row" style="margin-bottom: 8px;">
+                    <div class="form-group"><label>シーズン名</label><input type="text" id="newSeasonName" placeholder="例: 2027春 Fresh Season"></div>
+                    <div class="form-group"><label>開始日 (任意)</label><input type="date" id="newSeasonStart"></div>
+                </div>
+                <div class="row" style="margin-bottom: 8px;">
+                    <div class="form-group"><label>終了日 (任意)</label><input type="date" id="newSeasonEnd"></div>
+                    <div class="form-group" style="display:flex; align-items:flex-end;">
+                        <button type="button" class="btn-accent" onclick="addCustomSeason()" style="width: 100%;">シーズンを追加</button>
+                    </div>
+                </div>
+                <div id="configSeasonList" style="max-height: 150px; overflow-y: auto;"></div>
+            </div>
+
+            <hr style="border-color: var(--card-border); margin: 20px 0;">
 
             <div style="margin-bottom: 24px;">
                 <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 8px;">➕ 新規ステージ追加</h3>
@@ -1027,7 +1044,7 @@
 
             <div>
                 <h3 style="font-size: 0.95rem; color: var(--danger); margin-bottom: 8px;">⚠️ データベース管理</h3>
-                <button type="button" class="btn-danger" onclick="resetSettingsToDefault()" style="padding: 8px 14px; font-size: 0.85rem;">ステージ・モード・ブキ設定を初期状態に戻す (試合履歴は維持)</button>
+                <button type="button" class="btn-danger" onclick="resetSettingsToDefault()" style="padding: 8px 14px; font-size: 0.85rem;">ステージ・モード・ブキ・シーズン設定を初期状態に戻す (試合履歴は維持)</button>
             </div>
         </div>
     </div>
@@ -1313,6 +1330,7 @@
         let MAPS_DEF = JSON.parse(JSON.stringify(DEFAULT_MAPS));
         let WEAPONS_BY_CATEGORY = JSON.parse(JSON.stringify(DEFAULT_WEAPONS_BY_CATEGORY));
         let CUSTOM_WEAPONS = [];
+        let CUSTOM_SEASONS = [];
 
         let db = null;
         let matchesData = [];
@@ -1334,6 +1352,15 @@
 
         function detectSeasonFromTimestamp(ts) {
             const target = Number(ts) || Date.now();
+            for (const s of CUSTOM_SEASONS) {
+                if (s.start && s.end) {
+                    const st = new Date(s.start + (s.start.length <= 10 ? "T00:00:00+09:00" : "")).getTime();
+                    const et = new Date(s.end + (s.end.length <= 10 ? "T23:59:59+09:00" : "")).getTime();
+                    if (!isNaN(st) && !isNaN(en) && target >= st && target <= et) {
+                        return s.label;
+                    }
+                }
+            }
             for (const s of SPLATOON_SEASONS) {
                 const st = new Date(s.start).getTime();
                 const et = new Date(s.end).getTime();
@@ -1341,12 +1368,10 @@
                     return s.label;
                 }
             }
-            // 2024年9月以降は3ヶ月ごとのシーズンサイクル（9-11月: 秋 Drizzle / 12-2月: 冬 Chill / 3-5月: 春 Fresh / 6-8月: 夏 Sizzle）
             const d = new Date(target);
-            // 1日 09:00 JST 切り替えを簡易反映するため 9時間引く
             const shifted = new Date(d.getTime() - 9 * 60 * 60 * 1000);
             const year = shifted.getUTCFullYear();
-            const month = shifted.getUTCMonth() + 1; // 1..12
+            const month = shifted.getUTCMonth() + 1;
 
             if (month >= 3 && month <= 5) return `${year}春 Fresh Season`;
             if (month >= 6 && month <= 8) return `${year}夏 Sizzle Season`;
@@ -1357,12 +1382,14 @@
 
         function getSeasonListOptions() {
             const set = new Set();
-            // 現在のシーズンと直近のシーズンを先頭側に追加
             const nowTs = Date.now();
             const currentSeason = detectSeasonFromTimestamp(nowTs);
             set.add(currentSeason);
 
-            // 2024秋〜現在までの自動生成シーズン（新しい順）
+            CUSTOM_SEASONS.forEach(s => {
+                if (s && s.label) set.add(s.label);
+            });
+
             const cursor = new Date();
             for (let i = 0; i < 12; i++) {
                 const pastDate = new Date(cursor.getFullYear(), cursor.getMonth() - i * 3, 15, 12, 0, 0);
@@ -1371,10 +1398,8 @@
                 }
             }
 
-            // 過去の固定シーズン（新しい順）
             [...SPLATOON_SEASONS].reverse().forEach(s => set.add(s.label));
 
-            // 既存試合データに保存されているカスタムシーズンも含める
             (matchesData || []).forEach(m => {
                 if (m.season && String(m.season).trim()) {
                     set.add(String(m.season).trim());
@@ -1502,7 +1527,6 @@
                     fetchedAt: Date.now()
                 };
 
-                // 個別エンドポイントの補完（万一 allSchedule に不足がある場合）
                 if (liveScheduleData.regular.length === 0) {
                     const regRes = await fetch(SPLA3_ENDPOINTS.regularNow).then(x => x.ok ? x.json() : null).catch(() => null);
                     if (regRes && Array.isArray(regRes.results)) liveScheduleData.regular = regRes.results;
@@ -1731,6 +1755,9 @@
             const savedCustomWeapons = await getSettingFromIDB("custom_weapons");
             CUSTOM_WEAPONS = Array.isArray(savedCustomWeapons) ? savedCustomWeapons : [];
 
+            const savedCustomSeasons = await getSettingFromIDB("custom_seasons");
+            CUSTOM_SEASONS = Array.isArray(savedCustomSeasons) ? savedCustomSeasons : [];
+
             initDynamicFilters();
             updateFormModes();
             updatePartyAndTeammates();
@@ -1780,6 +1807,25 @@
         }
 
         function renderConfigLists() {
+            const seasonListDiv = document.getElementById("configSeasonList");
+            if (seasonListDiv) {
+                seasonListDiv.innerHTML = "";
+                if (CUSTOM_SEASONS.length === 0) {
+                    seasonListDiv.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted);">追加シーズンはありません</div>`;
+                } else {
+                    CUSTOM_SEASONS.forEach((s, idx) => {
+                        const spanRange = (s.start || s.end) ? ` (${s.start || ""}〜${s.end || ""})` : "";
+                        const row = document.createElement("div");
+                        row.className = "config-item-row";
+                        row.innerHTML = `
+                            <span><strong>${escapeHTML(s.label)}</strong> <span style="font-size:0.75rem; color:var(--accent-cyan);">${escapeHTML(spanRange)}</span></span>
+                            <button type="button" class="btn-danger" onclick="deleteCustomSeason(${idx})">削除</button>
+                        `;
+                        seasonListDiv.appendChild(row);
+                    });
+                }
+            }
+
             const mapListDiv = document.getElementById("configMapList");
             mapListDiv.innerHTML = "";
             const uniqueMaps = Array.from(new Set([...(MAPS_DEF.turf || []), ...(MAPS_DEF.ranked || [])]));
@@ -1837,6 +1883,41 @@
 
         function closeConfigModal() {
             document.getElementById("configModal").style.display = "none";
+        }
+
+        async function addCustomSeason() {
+            const nameEl = document.getElementById("newSeasonName");
+            const startEl = document.getElementById("newSeasonStart");
+            const endEl = document.getElementById("newSeasonEnd");
+            const label = nameEl?.value.trim();
+            if (!label) {
+                showToast("シーズン名を入力してください");
+                return;
+            }
+            CUSTOM_SEASONS.push({
+                label,
+                start: startEl?.value || "",
+                end: endEl?.value || ""
+            });
+            await saveSettingToIDB("custom_seasons", CUSTOM_SEASONS);
+            if (nameEl) nameEl.value = "";
+            if (startEl) startEl.value = "";
+            if (endEl) endEl.value = "";
+            populateSeasonSelects();
+            renderConfigLists();
+            renderDashboard();
+            showToast(`シーズン「${label}」を追加しました`);
+        }
+
+        async function deleteCustomSeason(idx) {
+            const target = CUSTOM_SEASONS[idx];
+            if (!target) return;
+            CUSTOM_SEASONS.splice(idx, 1);
+            await saveSettingToIDB("custom_seasons", CUSTOM_SEASONS);
+            populateSeasonSelects();
+            renderConfigLists();
+            renderDashboard();
+            showToast(`シーズン「${target.label}」を削除しました`);
         }
 
         async function addCustomMap() {
@@ -2023,9 +2104,11 @@
             MAPS_DEF = JSON.parse(JSON.stringify(DEFAULT_MAPS));
             WEAPONS_BY_CATEGORY = JSON.parse(JSON.stringify(DEFAULT_WEAPONS_BY_CATEGORY));
             CUSTOM_WEAPONS = [];
+            CUSTOM_SEASONS = [];
             await saveSettingToIDB("modes_def", MODES_DEF);
             await saveSettingToIDB("maps_def", MAPS_DEF);
             await saveSettingToIDB("custom_weapons", CUSTOM_WEAPONS);
+            await saveSettingToIDB("custom_seasons", CUSTOM_SEASONS);
             initDynamicFilters();
             updateFormModes();
             updatePartyAndTeammates();
@@ -2072,6 +2155,7 @@
         function closeModal() {
             document.getElementById("matchModal").style.display = "none";
         }
+
         function updateFormModes(preferLiveSchedule = false) {
             const cat = document.getElementById("inputCategory").value;
             const modeSelect = document.getElementById("inputMode");
@@ -2262,7 +2346,6 @@
 
             updateOpponentSectionUI();
 
-            // 1. タイマンモードは 1v1 固定・味方欄なし・相手欄表示
             if (cat === "taiman_cat") {
                 teamSizeSelect.value = "solo";
                 partyTypeSelect.value = "solo_queue";
@@ -2280,7 +2363,6 @@
             const isFlexible = isFlexibleTeamSizeMode(cat, modeId);
             const isXMatch = (cat === "x_cat");
 
-            // 2. プラベ・イベント・トリカラ・対抗戦・大会・その他以外は 4人チーム (4v4) ベース
             if (!isFlexible) {
                 teamSizeSelect.value = "squad";
                 teamSizeSelect.disabled = true;
@@ -2299,7 +2381,6 @@
                 partyTypeSelect.disabled = false;
                 partyTypeGroup.style.display = "block";
 
-                // Xマッチはフレンド最大2人まで（4人チームなら野良1〜2人、トリオなら野良1人）
                 const fullPartyOption = Array.from(partyTypeSelect.options).find(o => o.value === "full_party");
                 if (fullPartyOption) {
                     if (isXMatch && (teamSize === "squad" || teamSize === "trio")) {
@@ -2331,7 +2412,6 @@
                 const prevRandom = parseInt(randomSelect.value || "1", 10);
                 randomSelect.innerHTML = "";
 
-                // Xマッチではフレンドが最大2人までなので、最低野良人数は totalTeammates - 2 以上にする
                 const minRandoms = isXMatch ? Math.max(1, totalTeammates - 2) : 1;
                 const maxRandoms = totalTeammates;
 
@@ -2423,6 +2503,12 @@
             if (map[modeId]) return map[modeId];
             const found = (MODES_DEF.x_cat || []).find(m => m.id === modeId);
             return found ? found.label.replace(/^Xマッチ\s*\(|\)$/g, "") : modeId;
+        }
+
+        function calcMyKD() {
+            const k = document.getElementById("myKills").value;
+            const d = document.getElementById("myDeaths").value;
+            document.getElementById("myKDPreview").textContent = calculateKD(k, d).toFixed(2);
         }
 
         function calcOppKD() {
@@ -2714,7 +2800,6 @@
                 filtered = filtered.slice(0, recentLimit);
             }
 
-            // ブキごとの使用回数を集計し、最小使用回数フィルターを適用
             if (minWeaponUsage > 0) {
                 const weaponUsageCountMap = {};
                 filtered.forEach(m => {
@@ -2727,7 +2812,6 @@
                 });
             }
 
-            // 相手ブキごとの出現回数を集計し、最小使用回数フィルターを適用
             if (minOpponentWeaponUsage > 0) {
                 const oppWeaponUsageCountMap = {};
                 filtered.forEach(m => {
@@ -2742,7 +2826,6 @@
                 });
             }
 
-            // 味方ブキごとの出現回数を集計し、最小使用回数フィルターを適用（いずれかの味方ブキが基準回数以上）
             if (minTeammateWeaponUsage > 0) {
                 const tmWeaponUsageCountMap = {};
                 filtered.forEach(m => {
@@ -2887,6 +2970,18 @@
                 xRuleGrid.innerHTML = "";
             }
 
+            const partyAvgK = partyStats.count ? (partyStats.kills / partyStats.count).toFixed(1) : "-";
+            const partyAvgKD = partyStats.count ? (partyStats.sumKD / partyStats.count).toFixed(2) : "-";
+            const randomAvgK = randomStats.count ? (randomStats.kills / randomStats.count).toFixed(1) : "-";
+            const randomAvgKD = randomStats.count ? (randomStats.sumKD / randomStats.count).toFixed(2) : "-";
+
+            document.getElementById("comparisonGrid").innerHTML = `
+                <div class="kpi-box"><div class="val" style="color:var(--party-color);">${partyAvgK}</div><div class="lbl">フレンド平均キル (${partyStats.count}件)</div></div>
+                <div class="kpi-box"><div class="val" style="color:var(--party-color);">${partyAvgKD}</div><div class="lbl">フレンド平均 K/D</div></div>
+                <div class="kpi-box"><div class="val" style="color:var(--random-color);">${randomAvgK}</div><div class="lbl">野良平均キル (${randomStats.count}件)</div></div>
+                <div class="kpi-box"><div class="val" style="color:var(--random-color);">${randomAvgKD}</div><div class="lbl">野良平均 K/D</div></div>
+            `;
+
             const weaponTableBody = document.querySelector("#weaponAnalyticsTable tbody");
             weaponTableBody.innerHTML = "";
             const weaponKeys = Object.keys(weaponStats);
@@ -2988,7 +3083,8 @@
                 settings: {
                     modes: MODES_DEF,
                     maps: MAPS_DEF,
-                    customWeapons: CUSTOM_WEAPONS
+                    customWeapons: CUSTOM_WEAPONS,
+                    customSeasons: CUSTOM_SEASONS
                 },
                 matches: matchesData
             };
@@ -3041,6 +3137,10 @@
                             if (Array.isArray(imported.settings.customWeapons)) {
                                 CUSTOM_WEAPONS = imported.settings.customWeapons;
                                 await saveSettingToIDB("custom_weapons", CUSTOM_WEAPONS);
+                            }
+                            if (Array.isArray(imported.settings.customSeasons)) {
+                                CUSTOM_SEASONS = imported.settings.customSeasons;
+                                await saveSettingToIDB("custom_seasons", CUSTOM_SEASONS);
                             }
                             initDynamicFilters();
                             updateFormModes();
