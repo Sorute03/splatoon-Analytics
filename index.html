@@ -539,9 +539,11 @@
             <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                 <h1>Splatoon Stats & Analytics Tracker</h1>
                 <span id="dbStatusBadge" class="db-status-badge">IndexedDB 接続中...</span>
+                <span id="apiStatusBadge" class="db-status-badge" style="background: rgba(56, 189, 248, 0.12); color: var(--accent-cyan); border-color: rgba(56, 189, 248, 0.35);">スケジュールAPI 取得中...</span>
             </div>
             <div class="header-actions">
                 <button class="btn-accent" onclick="openModal()">➕ 新規マッチ登録</button>
+                <button onclick="fetchSplatoonSchedule(true)">🔄 スケジュール更新</button>
                 <button onclick="openConfigModal()">⚙️ ステージ・モード・ブキ管理</button>
                 <button onclick="exportJSON()">JSON出力 (全データ)</button>
                 <button onclick="document.getElementById('importFile').click()">JSONインポート</button>
@@ -592,6 +594,13 @@
                             </select>
                             <input type="number" id="filterPeriodCustom" min="1" value="14" placeholder="日数" style="display: none; width: 74px;" oninput="renderDashboard()">
                         </div>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>シーズン</label>
+                        <select id="filterSeason" onchange="renderDashboard()">
+                            <option value="ALL">すべてのシーズン</option>
+                        </select>
                     </div>
 
                     <div class="filter-section">
@@ -720,29 +729,10 @@
                 <div class="card">
                     <h2>統計ダッシュボード</h2>
                     <div class="kpi-grid" id="kpiGrid"></div>
+                    <div id="xPowerRuleGrid" class="kpi-grid" style="display: none; margin-top: 10px;"></div>
 
                     <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin: 16px 0 8px 0;">フレンド vs 野良 貢献度比較</h3>
                     <div class="kpi-grid" id="comparisonGrid"></div>
-                </div>
-
-                <div class="card">
-                    <h2>ステージ別パフォーマンス分析</h2>
-                    <div style="overflow-x: auto;">
-                        <table class="analytics-table" id="mapAnalyticsTable">
-                            <thead>
-                                <tr>
-                                    <th>ステージ名</th>
-                                    <th>試合数</th>
-                                    <th>勝率</th>
-                                    <th>平均キル</th>
-                                    <th>平均デス</th>
-                                    <th>平均K/D</th>
-                                    <th>平均塗りpt</th>
-                                </tr>
-                            </thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
                 </div>
 
                 <div class="card">
@@ -751,8 +741,8 @@
                         <table class="analytics-table" id="weaponAnalyticsTable">
                             <thead>
                                 <tr>
-                                    <th>ブキ名</th>
-                                    <th>使用試合数</th>
+                                    <th>使用ブキ</th>
+                                    <th>試合数</th>
                                     <th>勝率</th>
                                     <th>平均キル</th>
                                     <th>平均デス</th>
@@ -771,11 +761,11 @@
                         <table class="analytics-table" id="opponentWeaponAnalyticsTable">
                             <thead>
                                 <tr>
-                                    <th>相手ブキ名</th>
-                                    <th>対面試合数</th>
-                                    <th>自分の勝率 (勝敗)</th>
-                                    <th>自分の平均K/D</th>
-                                    <th>相手平均キル/デス</th>
+                                    <th>相手ブキ</th>
+                                    <th>対戦数</th>
+                                    <th>自分の勝率</th>
+                                    <th>対このブキ平均K/D</th>
+                                    <th>相手平均K/D</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -791,21 +781,38 @@
         </div>
     </div>
 
-    <!-- モーダル：新規マッチ登録フォーム -->
+    <!-- モーダル：新規マッチ登録 -->
     <div class="modal-overlay" id="matchModal">
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal()">&times;</button>
-            <h2 style="margin-bottom: 16px; color: var(--accent-yellow);">新規マッチ登録</h2>
+            <h2 style="margin-bottom: 16px; color: var(--accent);">➕ 新規マッチ戦績登録</h2>
             <form id="matchForm" onsubmit="saveMatch(event)">
+                <div class="row">
+                    <div class="form-group">
+                        <label>対戦日時 (空欄で現在時刻)</label>
+                        <input type="datetime-local" id="inputDate" onchange="syncSeasonFromDate(); updateFormModes(true);">
+                    </div>
+                    <div class="form-group">
+                        <label>勝敗結果</label>
+                        <select id="inputResult" required>
+                            <option value="win">WIN (勝利)</option>
+                            <option value="lose">LOSE (敗北)</option>
+                        </select>
+                    </div>
+                </div>
+
                 <div class="form-group">
-                    <label>プレイ日時（任意）</label>
-                    <input type="datetime-local" id="inputDate">
+                    <label>シーズン（日時から自動選択・変更可）</label>
+                    <div style="display: flex; gap: 6px; align-items: center;">
+                        <select id="inputSeason" onchange="toggleCustomSeasonInput()" style="flex: 1;"></select>
+                        <input type="text" id="inputSeasonCustom" placeholder="カスタムシーズン名" style="display: none; flex: 1;">
+                    </div>
                 </div>
 
                 <div class="row">
                     <div class="form-group">
                         <label>モード大枠</label>
-                        <select id="inputCategory" onchange="updateFormModes(); updatePartyAndTeammates();">
+                        <select id="inputCategory" onchange="updateFormModes(true); updatePartyAndTeammates();">
                             <option value="turf_cat">ナワバリ</option>
                             <option value="open_cat">オープン</option>
                             <option value="challenge_cat">チャレンジ</option>
@@ -820,9 +827,11 @@
                     </div>
                     <div class="form-group">
                         <label>ルール・モード</label>
-                        <select id="inputMode" onchange="updateFormMaps(); updatePartyAndTeammates();"></select>
+                        <select id="inputMode" onchange="updateFormMaps(true); updatePartyAndTeammates();"></select>
                     </div>
                 </div>
+
+                <div id="scheduleHintBox" class="notice-box" style="display: none;"></div>
 
                 <div class="row">
                     <div class="form-group">
@@ -830,17 +839,14 @@
                         <select id="inputMap"></select>
                     </div>
                     <div class="form-group">
-                        <label>勝敗</label>
-                        <select id="inputResult">
-                            <option value="win">WIN (勝利)</option>
-                            <option value="lose">LOSE (敗北)</option>
-                        </select>
+                        <label>メモ / 場所タグ（任意）</label>
+                        <input type="text" id="inputLocation" placeholder="例: 自宅 / 通話あり">
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label>メモ・エリア（任意）</label>
-                    <input type="text" id="inputLocation" placeholder="例: ヤグラ乗り / 初動中央抑え">
+                <div class="form-group" id="xPowerGroup" style="display: none;">
+                    <label id="xPowerLabel">現在XP / Xパワー（任意）</label>
+                    <input type="number" step="0.1" min="0" id="inputXPower" placeholder="例: 2450.5">
                 </div>
 
                 <div id="modeRuleNotice" class="notice-box" style="display: none;"></div>
@@ -849,10 +855,10 @@
                     <div class="form-group">
                         <label>チーム人数</label>
                         <select id="inputTeamSize" onchange="updatePartyAndTeammates()">
-                            <option value="solo">ソロ (1人)</option>
-                            <option value="duo">デュオ (2人)</option>
+                            <option value="squad" selected>4人チーム (4v4)</option>
                             <option value="trio">トリオ (3人)</option>
-                            <option value="squad" selected>4人チーム</option>
+                            <option value="duo">デュオ (2人)</option>
+                            <option value="solo">ソロ (1人)</option>
                         </select>
                     </div>
                     <div class="form-group" id="partyTypeGroup">
@@ -1314,6 +1320,272 @@
         let opponentExpandedInNormalMode = false;
         let toastTimer = null;
 
+        // スプラトゥーン3 シーズン定義・自動判定ユーティリティ
+        const SPLATOON_SEASONS = [
+            { id: "2022_autumn", label: "2022秋 Drizzle Season", start: "2022-09-09T00:00:00+09:00", end: "2022-12-01T09:00:00+09:00" },
+            { id: "2022_winter", label: "2022冬 Chill Season", start: "2022-12-01T09:00:00+09:00", end: "2023-03-01T09:00:00+09:00" },
+            { id: "2023_spring", label: "2023春 Fresh Season", start: "2023-03-01T09:00:00+09:00", end: "2023-06-01T09:00:00+09:00" },
+            { id: "2023_summer", label: "2023夏 Sizzle Season", start: "2023-06-01T09:00:00+09:00", end: "2023-09-01T09:00:00+09:00" },
+            { id: "2023_autumn", label: "2023秋 Drizzle Season", start: "2023-09-01T09:00:00+09:00", end: "2023-12-01T09:00:00+09:00" },
+            { id: "2023_winter", label: "2023冬 Chill Season", start: "2023-12-01T09:00:00+09:00", end: "2024-03-01T09:00:00+09:00" },
+            { id: "2024_spring", label: "2024春 Fresh Season", start: "2024-03-01T09:00:00+09:00", end: "2024-06-01T09:00:00+09:00" },
+            { id: "2024_summer", label: "2024夏 Sizzle Season", start: "2024-06-01T09:00:00+09:00", end: "2024-09-01T09:00:00+09:00" }
+        ];
+
+        function detectSeasonFromTimestamp(ts) {
+            const target = Number(ts) || Date.now();
+            for (const s of SPLATOON_SEASONS) {
+                const st = new Date(s.start).getTime();
+                const et = new Date(s.end).getTime();
+                if (target >= st && target < et) {
+                    return s.label;
+                }
+            }
+            // 2024年9月以降は3ヶ月ごとのシーズンサイクル（9-11月: 秋 Drizzle / 12-2月: 冬 Chill / 3-5月: 春 Fresh / 6-8月: 夏 Sizzle）
+            const d = new Date(target);
+            // 1日 09:00 JST 切り替えを簡易反映するため 9時間引く
+            const shifted = new Date(d.getTime() - 9 * 60 * 60 * 1000);
+            const year = shifted.getUTCFullYear();
+            const month = shifted.getUTCMonth() + 1; // 1..12
+
+            if (month >= 3 && month <= 5) return `${year}春 Fresh Season`;
+            if (month >= 6 && month <= 8) return `${year}夏 Sizzle Season`;
+            if (month >= 9 && month <= 11) return `${year}秋 Drizzle Season`;
+            const winterYear = month === 12 ? year : year - 1;
+            return `${winterYear}冬 Chill Season`;
+        }
+
+        function getSeasonListOptions() {
+            const set = new Set();
+            // 現在のシーズンと直近のシーズンを先頭側に追加
+            const nowTs = Date.now();
+            const currentSeason = detectSeasonFromTimestamp(nowTs);
+            set.add(currentSeason);
+
+            // 2024秋〜現在までの自動生成シーズン（新しい順）
+            const cursor = new Date();
+            for (let i = 0; i < 12; i++) {
+                const pastDate = new Date(cursor.getFullYear(), cursor.getMonth() - i * 3, 15, 12, 0, 0);
+                if (pastDate.getTime() >= new Date("2024-09-01T09:00:00+09:00").getTime()) {
+                    set.add(detectSeasonFromTimestamp(pastDate.getTime()));
+                }
+            }
+
+            // 過去の固定シーズン（新しい順）
+            [...SPLATOON_SEASONS].reverse().forEach(s => set.add(s.label));
+
+            // 既存試合データに保存されているカスタムシーズンも含める
+            (matchesData || []).forEach(m => {
+                if (m.season && String(m.season).trim()) {
+                    set.add(String(m.season).trim());
+                }
+            });
+
+            return Array.from(set);
+        }
+
+        function populateSeasonSelects() {
+            const seasons = getSeasonListOptions();
+            const filterSelect = document.getElementById("filterSeason");
+            const inputSelect = document.getElementById("inputSeason");
+
+            if (filterSelect) {
+                const prevFilter = filterSelect.value || "ALL";
+                filterSelect.innerHTML = `<option value="ALL">すべてのシーズン</option>` +
+                    seasons.map(s => `<option value="${escapeAttr(s)}">${escapeHTML(s)}</option>`).join("");
+                if (prevFilter === "ALL" || seasons.includes(prevFilter)) {
+                    filterSelect.value = prevFilter;
+                }
+            }
+
+            if (inputSelect) {
+                const prevInput = inputSelect.value;
+                inputSelect.innerHTML =
+                    seasons.map(s => `<option value="${escapeAttr(s)}">${escapeHTML(s)}</option>`).join("") +
+                    `<option value="__custom__">カスタム入力...</option>`;
+                if (prevInput && (seasons.includes(prevInput) || prevInput === "__custom__")) {
+                    inputSelect.value = prevInput;
+                } else {
+                    syncSeasonFromDate();
+                }
+            }
+        }
+
+        function syncSeasonFromDate() {
+            const inputSelect = document.getElementById("inputSeason");
+            const customInput = document.getElementById("inputSeasonCustom");
+            if (!inputSelect) return;
+
+            const dateVal = document.getElementById("inputDate")?.value;
+            const ts = dateVal ? new Date(dateVal).getTime() : Date.now();
+            const detected = detectSeasonFromTimestamp(isNaN(ts) ? Date.now() : ts);
+
+            const exists = Array.from(inputSelect.options).some(o => o.value === detected);
+            if (!exists) {
+                const opt = document.createElement("option");
+                opt.value = detected;
+                opt.textContent = detected;
+                inputSelect.insertBefore(opt, inputSelect.firstChild);
+            }
+            inputSelect.value = detected;
+            if (customInput) customInput.style.display = "none";
+        }
+
+        function toggleCustomSeasonInput() {
+            const inputSelect = document.getElementById("inputSeason");
+            const customInput = document.getElementById("inputSeasonCustom");
+            if (!inputSelect || !customInput) return;
+            customInput.style.display = (inputSelect.value === "__custom__") ? "inline-block" : "none";
+            if (inputSelect.value === "__custom__") {
+                customInput.focus();
+            }
+        }
+
+        // Spla3 API スケジュールキャッシュ
+        const SPLA3_ENDPOINTS = {
+            allSchedule: "https://spla3.yuu26.com/api/schedule",
+            regularNow: "https://spla3.yuu26.com/api/regular/now",
+            bankaraOpenNext: "https://spla3.yuu26.com/api/bankara-open/next",
+            bankaraChallengeSchedule: "https://spla3.yuu26.com/api/bankara-challenge/schedule",
+            xSchedule: "https://spla3.yuu26.com/api/x/schedule",
+            eventSchedule: "https://spla3.yuu26.com/api/event/schedule",
+            festSchedule: "https://spla3.yuu26.com/api/fest/schedule",
+            festChallengeSchedule: "https://spla3.yuu26.com/api/fest-challenge/schedule"
+        };
+
+        let liveScheduleData = {
+            regular: [],
+            bankara_open: [],
+            bankara_challenge: [],
+            x: [],
+            event: [],
+            fest: [],
+            fest_challenge: [],
+            fetchedAt: null
+        };
+
+        const RULE_KEY_TO_SUFFIX = {
+            TURF_WAR: "turf",
+            AREA: "area",
+            LOFT: "tower",
+            GOAL: "rainmaker",
+            CLAM: "clam"
+        };
+
+        const RULE_NAME_TO_SUFFIX = {
+            "ナワバリバトル": "turf",
+            "ガチエリア": "area",
+            "ガチヤグラ": "tower",
+            "ガチホコバトル": "rainmaker",
+            "ガチアサリ": "clam"
+        };
+
+        async function fetchSplatoonSchedule(notify = false) {
+            const badge = document.getElementById("apiStatusBadge");
+            if (badge) badge.textContent = "スケジュールAPI 同期中...";
+            try {
+                const res = await fetch(SPLA3_ENDPOINTS.allSchedule, {
+                    headers: { "User-Agent": "SplatoonStatsTracker/1.0" }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+                const r = json.result || {};
+
+                liveScheduleData = {
+                    regular: Array.isArray(r.regular) ? r.regular : [],
+                    bankara_open: Array.isArray(r.bankara_open) ? r.bankara_open : [],
+                    bankara_challenge: Array.isArray(r.bankara_challenge) ? r.bankara_challenge : [],
+                    x: Array.isArray(r.x) ? r.x : [],
+                    event: Array.isArray(r.event) ? r.event : [],
+                    fest: Array.isArray(r.fest) ? r.fest : [],
+                    fest_challenge: Array.isArray(r.fest_challenge) ? r.fest_challenge : [],
+                    fetchedAt: Date.now()
+                };
+
+                // 個別エンドポイントの補完（万一 allSchedule に不足がある場合）
+                if (liveScheduleData.regular.length === 0) {
+                    const regRes = await fetch(SPLA3_ENDPOINTS.regularNow).then(x => x.ok ? x.json() : null).catch(() => null);
+                    if (regRes && Array.isArray(regRes.results)) liveScheduleData.regular = regRes.results;
+                }
+                if (liveScheduleData.event.length === 0) {
+                    const evRes = await fetch(SPLA3_ENDPOINTS.eventSchedule).then(x => x.ok ? x.json() : null).catch(() => null);
+                    if (evRes && Array.isArray(evRes.results)) liveScheduleData.event = evRes.results;
+                }
+
+                const timeLabel = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+                if (badge) badge.textContent = `スケジュール同期済 (${timeLabel})`;
+
+                if (document.getElementById("matchModal").style.display === "flex") {
+                    updateFormModes(true);
+                }
+                if (notify) showToast("最新のステージ・ルール情報を反映しました");
+            } catch (err) {
+                console.warn("Splatoon API fetch error:", err);
+                if (badge) badge.textContent = "スケジュールAPI オフライン";
+                if (notify) showToast("スケジュールAPIの取得に失敗しました（通常のリストを使用します）");
+            }
+        }
+
+        function getTargetTimestampForSchedule() {
+            const dateVal = document.getElementById("inputDate")?.value;
+            if (dateVal) {
+                const parsed = new Date(dateVal).getTime();
+                if (!isNaN(parsed)) return parsed;
+            }
+            return Date.now();
+        }
+
+        function findActiveScheduleSlot(slots, targetTs) {
+            if (!Array.isArray(slots) || slots.length === 0) return null;
+            const matched = slots.find(s => {
+                const st = s.start_time ? new Date(s.start_time).getTime() : 0;
+                const et = s.end_time ? new Date(s.end_time).getTime() : 0;
+                return st && et && targetTs >= st && targetTs < et;
+            });
+            return matched || slots[0];
+        }
+
+        function getActiveScheduleForCategory(cat, modeId) {
+            const targetTs = getTargetTimestampForSchedule();
+            let slots = [];
+            if (cat === "turf_cat") {
+                slots = liveScheduleData.fest.length > 0 && findActiveScheduleSlot(liveScheduleData.fest, targetTs)?.stages?.length
+                    ? liveScheduleData.fest
+                    : liveScheduleData.regular;
+            } else if (cat === "open_cat") {
+                slots = liveScheduleData.bankara_open;
+            } else if (cat === "challenge_cat") {
+                slots = liveScheduleData.bankara_challenge;
+            } else if (cat === "x_cat") {
+                slots = liveScheduleData.x;
+            } else if (cat === "event_cat") {
+                slots = modeId === "tricolor_match" ? liveScheduleData.fest : liveScheduleData.event;
+            } else {
+                return null;
+            }
+
+            const slot = findActiveScheduleSlot(slots, targetTs);
+            if (!slot) return null;
+
+            const stages = Array.isArray(slot.stages)
+                ? slot.stages.map(st => st?.name).filter(Boolean)
+                : [];
+            const ruleKey = slot.rule?.key || "";
+            const ruleName = slot.rule?.name || "";
+            const ruleSuffix = RULE_KEY_TO_SUFFIX[ruleKey] || RULE_NAME_TO_SUFFIX[ruleName] || "";
+            const eventTitle = slot.event?.name || "";
+
+            return {
+                stages,
+                ruleKey,
+                ruleName,
+                ruleSuffix,
+                eventTitle,
+                startTime: slot.start_time,
+                endTime: slot.end_time
+            };
+        }
+
         function showToast(msg) {
             const el = document.getElementById("toastBanner");
             if (!el) return;
@@ -1503,6 +1775,7 @@
             document.getElementById("oppWeapon").innerHTML = buildWeaponSelectHTML(true, "相手ブキを選択（任意）");
             if (prevFormOppWeapon) document.getElementById("oppWeapon").value = prevFormOppWeapon;
 
+            populateSeasonSelects();
             renderConfigLists();
         }
 
@@ -1787,75 +2060,136 @@
 
         function openModal() {
             document.getElementById("matchModal").style.display = "flex";
-            updateFormModes();
+            populateSeasonSelects();
+            syncSeasonFromDate();
+            if (!liveScheduleData.fetchedAt) {
+                fetchSplatoonSchedule(false);
+            }
+            updateFormModes(true);
             updatePartyAndTeammates();
         }
 
         function closeModal() {
             document.getElementById("matchModal").style.display = "none";
         }
-
-        function toggleOpponentFields() {
-            const cat = document.getElementById("inputCategory").value;
-            if (cat === "taiman_cat") return;
-            opponentExpandedInNormalMode = !opponentExpandedInNormalMode;
-            updateOpponentSectionUI();
-        }
-
-        function updateOpponentSectionUI() {
-            const cat = document.getElementById("inputCategory").value;
-            const isTaiman = (cat === "taiman_cat");
-            const label = document.getElementById("opponentSectionLabel");
-            const btn = document.getElementById("toggleOpponentBtn");
-            const body = document.getElementById("opponentFieldsBody");
-
-            if (isTaiman) {
-                label.textContent = "1v1 対戦相手スタッツ（味方の代わりに入力）";
-                btn.style.display = "none";
-                body.style.display = "block";
-            } else {
-                label.textContent = "対戦相手スタッツ（任意・相手ブキ別勝率に反映）";
-                btn.style.display = "inline-block";
-                btn.textContent = opponentExpandedInNormalMode ? "入力欄を閉じる" : "入力欄を開く";
-                body.style.display = opponentExpandedInNormalMode ? "block" : "none";
-            }
-        }
-
-        function updateFormModes() {
+        function updateFormModes(preferLiveSchedule = false) {
             const cat = document.getElementById("inputCategory").value;
             const modeSelect = document.getElementById("inputMode");
             const prevMode = modeSelect.value;
             modeSelect.innerHTML = "";
-            const list = MODES_DEF[cat] || [];
-            list.forEach(m => {
-                const opt = document.createElement("option");
-                opt.value = m.id;
-                opt.textContent = m.label;
-                modeSelect.appendChild(opt);
-            });
-            if (list.some(m => m.id === prevMode)) {
+            const list = [...(MODES_DEF[cat] || [])];
+            const activeSched = getActiveScheduleForCategory(cat, prevMode);
+
+            let prioritizedModeId = "";
+            if (activeSched && activeSched.ruleSuffix) {
+                const matchedMode = list.find(m => m.id.endsWith(`_${activeSched.ruleSuffix}`) || m.id === activeSched.ruleSuffix);
+                if (matchedMode) {
+                    prioritizedModeId = matchedMode.id;
+                }
+            }
+
+            if (prioritizedModeId) {
+                const activeGroup = document.createElement("optgroup");
+                activeGroup.label = "★ 現在のスケジュール開催ルール";
+                const otherGroup = document.createElement("optgroup");
+                otherGroup.label = "その他のルール";
+
+                list.forEach(m => {
+                    const opt = document.createElement("option");
+                    opt.value = m.id;
+                    if (m.id === prioritizedModeId) {
+                        opt.textContent = `★ ${m.label}`;
+                        activeGroup.appendChild(opt);
+                    } else {
+                        opt.textContent = m.label;
+                        otherGroup.appendChild(opt);
+                    }
+                });
+
+                modeSelect.appendChild(activeGroup);
+                if (otherGroup.children.length > 0) {
+                    modeSelect.appendChild(otherGroup);
+                }
+            } else {
+                list.forEach(m => {
+                    const opt = document.createElement("option");
+                    opt.value = m.id;
+                    opt.textContent = m.label;
+                    modeSelect.appendChild(opt);
+                });
+            }
+
+            if (preferLiveSchedule && prioritizedModeId) {
+                modeSelect.value = prioritizedModeId;
+            } else if (list.some(m => m.id === prevMode)) {
                 modeSelect.value = prevMode;
             }
-            updateFormMaps();
+            updateFormMaps(preferLiveSchedule);
         }
 
-        function updateFormMaps() {
+        function updateFormMaps(preferLiveSchedule = false) {
             const cat = document.getElementById("inputCategory").value;
             const modeId = document.getElementById("inputMode").value;
             const modeObj = (MODES_DEF[cat] || []).find(m => m.id === modeId);
             const mapSelect = document.getElementById("inputMap");
             const prevMap = mapSelect.value;
+            const hintBox = document.getElementById("scheduleHintBox");
             mapSelect.innerHTML = "";
 
             const mapType = modeObj ? modeObj.type : "ranked";
             const maps = MAPS_DEF[mapType] || BATTLE_STAGES;
-            maps.forEach(map => {
-                const opt = document.createElement("option");
-                opt.value = map;
-                opt.textContent = map;
-                mapSelect.appendChild(opt);
-            });
-            if (maps.includes(prevMap)) {
+            const activeSched = getActiveScheduleForCategory(cat, modeId);
+            const liveStages = (activeSched && Array.isArray(activeSched.stages)) ? activeSched.stages : [];
+
+            if (liveStages.length > 0) {
+                const liveGroup = document.createElement("optgroup");
+                liveGroup.label = "★ 現在のスケジュールステージ";
+                liveStages.forEach(stageName => {
+                    const opt = document.createElement("option");
+                    opt.value = stageName;
+                    opt.textContent = `★ ${stageName}`;
+                    liveGroup.appendChild(opt);
+                });
+                mapSelect.appendChild(liveGroup);
+
+                const allGroup = document.createElement("optgroup");
+                allGroup.label = "全ステージ一覧";
+                maps.forEach(map => {
+                    if (!liveStages.includes(map)) {
+                        const opt = document.createElement("option");
+                        opt.value = map;
+                        opt.textContent = map;
+                        allGroup.appendChild(opt);
+                    }
+                });
+                if (allGroup.children.length > 0) {
+                    mapSelect.appendChild(allGroup);
+                }
+
+                if (hintBox) {
+                    const timeRange = (activeSched.startTime && activeSched.endTime)
+                        ? `${new Date(activeSched.startTime).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}〜${new Date(activeSched.endTime).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}`
+                        : "現在枠";
+                    const titlePart = activeSched.eventTitle ? `【${activeSched.eventTitle}】` : "";
+                    const rulePart = activeSched.ruleName ? ` (${activeSched.ruleName})` : "";
+                    hintBox.style.display = "block";
+                    hintBox.textContent = `📡 APIスケジュール (${timeRange}): ${titlePart}${liveStages.join(" / ")}${rulePart} を優先表示中`;
+                }
+            } else {
+                maps.forEach(map => {
+                    const opt = document.createElement("option");
+                    opt.value = map;
+                    opt.textContent = map;
+                    mapSelect.appendChild(opt);
+                });
+                if (hintBox) {
+                    hintBox.style.display = "none";
+                }
+            }
+
+            if (preferLiveSchedule && liveStages.length > 0) {
+                mapSelect.value = liveStages[0];
+            } else if (maps.includes(prevMap) || liveStages.includes(prevMap)) {
                 mapSelect.value = prevMap;
             }
         }
@@ -1870,9 +2204,38 @@
             return false;
         }
 
+        function updateOpponentSectionUI() {
+            const cat = document.getElementById("inputCategory").value;
+            const isTaiman = (cat === "taiman_cat");
+            const body = document.getElementById("opponentFieldsBody");
+            const btn = document.getElementById("toggleOpponentBtn");
+            const label = document.getElementById("opponentSectionLabel");
+
+            if (!body || !btn || !label) return;
+
+            if (isTaiman) {
+                label.textContent = "対戦相手スタッツ（1v1 対戦相手）";
+                btn.style.display = "none";
+                body.style.display = "block";
+            } else {
+                label.textContent = "対戦相手スタッツ（任意・相手ブキ別勝率に反映）";
+                btn.style.display = "inline-block";
+                body.style.display = opponentExpandedInNormalMode ? "block" : "none";
+                btn.textContent = opponentExpandedInNormalMode ? "入力欄を閉じる" : "入力欄を開く";
+            }
+        }
+
+        function toggleOpponentFields() {
+            opponentExpandedInNormalMode = !opponentExpandedInNormalMode;
+            updateOpponentSectionUI();
+        }
+
         function updatePartyAndTeammates() {
             const cat = document.getElementById("inputCategory").value;
             const modeId = document.getElementById("inputMode").value;
+            const xPowerGroup = document.getElementById("xPowerGroup");
+            const xPowerLabel = document.getElementById("xPowerLabel");
+            const xPowerInput = document.getElementById("inputXPower");
             const teamSizeSelect = document.getElementById("inputTeamSize");
             const partyTypeSelect = document.getElementById("inputPartyType");
             const teamSizeAndPartyRow = document.getElementById("teamSizeAndPartyRow");
@@ -1881,6 +2244,21 @@
             const randomSelect = document.getElementById("inputRandomsCount");
             const teammatesSection = document.getElementById("teammatesSection");
             const noticeBox = document.getElementById("modeRuleNotice");
+
+            if (xPowerGroup) {
+                const isX = (cat === "x_cat");
+                xPowerGroup.style.display = isX ? "block" : "none";
+                if (isX && xPowerLabel && xPowerInput) {
+                    const ruleShort = getXRuleShortLabel(modeId);
+                    xPowerLabel.textContent = `現在XP / Xパワー【${ruleShort}】（任意）`;
+                    const lastRuleMatch = [...(matchesData || [])]
+                        .filter(m => m.category === "x_cat" && m.mode === modeId && m.xPower !== null && m.xPower !== undefined && !isNaN(Number(m.xPower)))
+                        .sort((a, b) => b.timestamp - a.timestamp)[0];
+                    xPowerInput.placeholder = lastRuleMatch
+                        ? `前回 ${ruleShort} XP: ${Number(lastRuleMatch.xPower).toFixed(1)}`
+                        : `例: 2450.5 (${ruleShort})`;
+                }
+            }
 
             updateOpponentSectionUI();
 
@@ -2035,10 +2413,16 @@
             return Number((kills / deaths).toFixed(2));
         }
 
-        function calcMyKD() {
-            const k = document.getElementById("myKills").value;
-            const d = document.getElementById("myDeaths").value;
-            document.getElementById("myKDPreview").textContent = calculateKD(k, d).toFixed(2);
+        function getXRuleShortLabel(modeId) {
+            const map = {
+                x_area: "ガチエリア",
+                x_tower: "ガチヤグラ",
+                x_rainmaker: "ガチホコ",
+                x_clam: "ガチアサリ"
+            };
+            if (map[modeId]) return map[modeId];
+            const found = (MODES_DEF.x_cat || []).find(m => m.id === modeId);
+            return found ? found.label.replace(/^Xマッチ\s*\(|\)$/g, "") : modeId;
         }
 
         function calcOppKD() {
@@ -2066,6 +2450,17 @@
                 const map = document.getElementById("inputMap").value;
                 const result = document.getElementById("inputResult").value;
                 const location = document.getElementById("inputLocation").value.trim();
+
+                const seasonSelectVal = document.getElementById("inputSeason")?.value || "";
+                const seasonCustomVal = document.getElementById("inputSeasonCustom")?.value.trim() || "";
+                const season = (seasonSelectVal === "__custom__")
+                    ? (seasonCustomVal || detectSeasonFromTimestamp(timestamp))
+                    : (seasonSelectVal || detectSeasonFromTimestamp(timestamp));
+
+                const xPowerRaw = document.getElementById("inputXPower")?.value;
+                const xPower = (category === "x_cat" && xPowerRaw !== undefined && xPowerRaw !== "")
+                    ? Number(xPowerRaw)
+                    : null;
 
                 const isTaiman = (category === "taiman_cat");
                 const isXMatch = (category === "x_cat");
@@ -2131,11 +2526,13 @@
                 const matchRecord = {
                     id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `match_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
                     timestamp,
+                    season,
                     category,
                     mode,
                     map,
                     result,
                     location: location || "未設定",
+                    xPower,
                     teamSize,
                     partyType,
                     randomsCount,
@@ -2153,9 +2550,16 @@
                 const finishSave = () => {
                     document.getElementById("matchForm").reset();
                     document.getElementById("inputDate").value = "";
+                    if (document.getElementById("inputSeasonCustom")) {
+                        document.getElementById("inputSeasonCustom").value = "";
+                        document.getElementById("inputSeasonCustom").style.display = "none";
+                    }
+                    if (document.getElementById("inputXPower")) document.getElementById("inputXPower").value = "";
                     document.getElementById("myKDPreview").textContent = "0.00";
                     document.getElementById("oppKDPreview").textContent = "0.00";
                     opponentExpandedInNormalMode = false;
+                    populateSeasonSelects();
+                    syncSeasonFromDate();
                     updateFormModes();
                     updatePartyAndTeammates();
                     closeModal();
@@ -2198,14 +2602,17 @@
                 const req = store.getAll();
                 req.onsuccess = () => {
                     matchesData = Array.isArray(req.result) ? req.result : [];
+                    populateSeasonSelects();
                     renderDashboard();
                 };
                 req.onerror = () => {
                     matchesData = [...memoryMatches];
+                    populateSeasonSelects();
                     renderDashboard();
                 };
             } catch (e) {
                 matchesData = [...memoryMatches];
+                populateSeasonSelects();
                 renderDashboard();
             }
         }
@@ -2239,6 +2646,7 @@
             }
 
             const period = document.getElementById("filterPeriod").value;
+            const seasonFilter = document.getElementById("filterSeason")?.value || "ALL";
             const resultFilter = document.getElementById("filterResult").value;
             const minKDFilter = parseFloat(document.getElementById("filterMinKD").value) || 0;
             const weaponFilter = document.getElementById("filterWeapon").value;
@@ -2280,6 +2688,9 @@
 
                 if (resultFilter !== "all" && m.result !== resultFilter) return false;
                 if ((m.myStats?.kd || 0) < minKDFilter) return false;
+
+                const matchSeason = (m.season && String(m.season).trim()) ? String(m.season).trim() : detectSeasonFromTimestamp(m.timestamp);
+                if (seasonFilter !== "ALL" && matchSeason !== seasonFilter) return false;
 
                 const myW = m.myStats?.weapon || "";
                 const oppW = m.opponentStats?.weapon || "";
@@ -2359,6 +2770,7 @@
             let totalDeaths = 0;
             let totalTurf = 0;
             let sumKD = 0;
+            const xpByRule = {};
 
             const partyStats = { count: 0, kills: 0, turf: 0, sumKD: 0 };
             const randomStats = { count: 0, kills: 0, turf: 0, sumKD: 0 };
@@ -2370,6 +2782,20 @@
             filtered.forEach(m => {
                 const isWin = m.result === "win";
                 if (isWin) wins++;
+
+                if (m.category === "x_cat" && m.xPower !== null && m.xPower !== undefined && !isNaN(Number(m.xPower))) {
+                    const xpVal = Number(m.xPower);
+                    const ruleKey = m.mode || "x_unknown";
+                    if (!xpByRule[ruleKey]) {
+                        xpByRule[ruleKey] = {
+                            label: getXRuleShortLabel(ruleKey),
+                            latest: xpVal,
+                            max: xpVal
+                        };
+                    } else if (xpVal > xpByRule[ruleKey].max) {
+                        xpByRule[ruleKey].max = xpVal;
+                    }
+                }
 
                 const k = Number(m.myStats?.kills) || 0;
                 const d = Number(m.myStats?.deaths) || 0;
@@ -2447,43 +2873,18 @@
                 <div class="kpi-box"><div class="val" style="color:var(--accent-cyan);">${avgTurf}p</div><div class="lbl">平均塗りpt</div></div>
             `;
 
-            const pAvgKills = partyStats.count ? (partyStats.kills / partyStats.count).toFixed(1) : "-";
-            const pAvgKD = partyStats.count ? (partyStats.sumKD / partyStats.count).toFixed(2) : "-";
-            const rAvgKills = randomStats.count ? (randomStats.kills / randomStats.count).toFixed(1) : "-";
-            const rAvgKD = randomStats.count ? (randomStats.sumKD / randomStats.count).toFixed(2) : "-";
-
-            document.getElementById("comparisonGrid").innerHTML = `
-                <div class="kpi-box" style="border-color: var(--party-color);"><div class="val" style="color: var(--party-color);">${pAvgKills}</div><div class="lbl">フレンド平均キル</div></div>
-                <div class="kpi-box" style="border-color: var(--party-color);"><div class="val" style="color: var(--party-color);">${pAvgKD}</div><div class="lbl">フレンド平均K/D</div></div>
-                <div class="kpi-box" style="border-color: var(--random-color);"><div class="val" style="color: var(--random-color);">${rAvgKills}</div><div class="lbl">野良平均キル</div></div>
-                <div class="kpi-box" style="border-color: var(--random-color);"><div class="val" style="color: var(--random-color);">${rAvgKD}</div><div class="lbl">野良平均K/D</div></div>
-            `;
-
-            const mapTableBody = document.querySelector("#mapAnalyticsTable tbody");
-            mapTableBody.innerHTML = "";
-            const mapKeys = Object.keys(mapStats);
-            if (mapKeys.length === 0) {
-                mapTableBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">データなし</td></tr>`;
+            const xRuleGrid = document.getElementById("xPowerRuleGrid");
+            const orderedRuleKeys = ["x_area", "x_tower", "x_rainmaker", "x_clam", ...Object.keys(xpByRule).filter(k => !["x_area", "x_tower", "x_rainmaker", "x_clam"].includes(k))];
+            const activeRuleKeys = orderedRuleKeys.filter(k => xpByRule[k]);
+            if (activeRuleKeys.length > 0) {
+                xRuleGrid.style.display = "grid";
+                xRuleGrid.innerHTML = activeRuleKeys.map(k => {
+                    const info = xpByRule[k];
+                    return `<div class="kpi-box" style="border-color: var(--accent-yellow);"><div class="val" style="color:var(--accent-yellow);">${info.latest.toFixed(1)}</div><div class="lbl">XP ${escapeHTML(info.label)} (最高 ${info.max.toFixed(1)})</div></div>`;
+                }).join("");
             } else {
-                mapKeys.forEach(mapName => {
-                    const st = mapStats[mapName];
-                    const mWinRate = ((st.wins / st.count) * 100).toFixed(1);
-                    const mAvgK = (st.kills / st.count).toFixed(1);
-                    const mAvgD = (st.deaths / st.count).toFixed(1);
-                    const mAvgKD = (st.sumKD / st.count).toFixed(2);
-                    const mAvgTurf = Math.round(st.turf / st.count).toLocaleString();
-                    mapTableBody.innerHTML += `
-                        <tr>
-                            <td><strong style="color:var(--accent-yellow);">${escapeHTML(mapName)}</strong></td>
-                            <td>${st.count}試合</td>
-                            <td style="color:var(--accent); font-weight:800;">${mWinRate}% (${st.wins}勝)</td>
-                            <td>${mAvgK}</td>
-                            <td style="color:#ff85bc;">${mAvgD}</td>
-                            <td>${mAvgKD}</td>
-                            <td style="color:var(--accent-cyan);">${mAvgTurf}p</td>
-                        </tr>
-                    `;
-                });
+                xRuleGrid.style.display = "none";
+                xRuleGrid.innerHTML = "";
             }
 
             const weaponTableBody = document.querySelector("#weaponAnalyticsTable tbody");
@@ -2548,7 +2949,12 @@
 
             filtered.forEach(m => {
                 const dateStr = new Date(m.timestamp).toLocaleString("ja-JP", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+                const matchSeason = (m.season && String(m.season).trim()) ? String(m.season).trim() : detectSeasonFromTimestamp(m.timestamp);
+                const seasonBadge = `<span style="display:inline-block; background:rgba(56,189,248,0.12); color:var(--accent-cyan); border:1px solid rgba(56,189,248,0.35); border-radius:999px; padding:1px 8px; font-size:0.73rem; font-weight:700; margin-left:6px;">🗓 ${escapeHTML(matchSeason)}</span>`;
                 const locText = m.location && m.location !== "未設定" ? `📝 ${escapeHTML(m.location)}` : "";
+                const xpBadge = (m.xPower !== null && m.xPower !== undefined && !isNaN(Number(m.xPower)))
+                    ? `<span style="display:inline-block; background:rgba(250,204,21,0.14); color:var(--accent-yellow); border:1px solid rgba(250,204,21,0.4); border-radius:999px; padding:1px 8px; font-size:0.75rem; font-weight:800; margin-left:6px;">XP ${Number(m.xPower).toFixed(1)}</span>`
+                    : "";
                 const resBadge = m.result === "win"
                     ? `<span class="result-win">WIN</span>`
                     : `<span class="result-lose">LOSE</span>`;
@@ -2562,7 +2968,7 @@
                 el.className = "match-item";
                 el.innerHTML = `
                     <div class="match-info">
-                        <div class="match-title">${resBadge} ${escapeHTML(m.map)} <span style="font-size:0.8rem; font-weight:700; color:var(--accent-cyan);">[${escapeHTML(m.mode)}]</span> ${locText ? `<span style="font-size:0.8rem; color:var(--text-muted); font-weight:normal; margin-left:6px;">(${locText})</span>` : ""}</div>
+                        <div class="match-title">${resBadge} ${escapeHTML(m.map)} <span style="font-size:0.8rem; font-weight:700; color:var(--accent-cyan);">[${escapeHTML(m.mode)}]</span>${seasonBadge}${xpBadge} ${locText ? `<span style="font-size:0.8rem; color:var(--text-muted); font-weight:normal; margin-left:6px;">(${locText})</span>` : ""}</div>
                         <div>${dateStr} / 人数: <strong>${escapeHTML(m.teamSize)}</strong> (${escapeHTML(m.partyType)})</div>
                         <div style="font-size:0.78rem; color:var(--accent); margin-top:2px;">${myWeaponLabel} ${oppWeaponLabel ? `<span style="color:#ff85bc; margin-left:8px;">${oppWeaponLabel}${escapeHTML(oppStatsLabel)}</span>` : ""}</div>
                     </div>
@@ -2654,6 +3060,7 @@
 
         window.addEventListener("DOMContentLoaded", () => {
             initDB();
+            fetchSplatoonSchedule(false);
         });
     </script>
 </body>
