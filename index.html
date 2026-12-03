@@ -496,16 +496,6 @@
             font-size: 0.9rem;
         }
 
-        .db-status-badge {
-            font-size: 0.75rem;
-            font-weight: 700;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(163, 230, 53, 0.12);
-            color: var(--accent);
-            border: 1px solid rgba(163, 230, 53, 0.35);
-        }
-
         .notice-box {
             background: rgba(56, 189, 248, 0.1);
             border: 1px solid rgba(56, 189, 248, 0.32);
@@ -538,8 +528,6 @@
         <header>
             <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                 <h1>Splatoon Stats & Analytics Tracker</h1>
-                <span id="dbStatusBadge" class="db-status-badge">IndexedDB 接続中...</span>
-                <span id="apiStatusBadge" class="db-status-badge" style="background: rgba(56, 189, 248, 0.12); color: var(--accent-cyan); border-color: rgba(56, 189, 248, 0.35);">スケジュールAPI 取得中...</span>
             </div>
             <div class="header-actions">
                 <button class="btn-accent" onclick="openModal()">➕ 新規マッチ登録</button>
@@ -930,7 +918,7 @@
     <div class="modal-overlay" id="configModal">
         <div class="modal-content">
             <button class="modal-close" onclick="closeConfigModal()">&times;</button>
-            <h2 style="margin-bottom: 16px; color: var(--accent-yellow);">⚙️ ステージ・モード・ブキ・シーズン管理 (IndexedDB 永続化)</h2>
+            <h2 style="margin-bottom: 16px; color: var(--accent-yellow);">⚙️ ステージ・モード・ブキ・シーズン管理</h2>
 
             <div style="margin-bottom: 24px;">
                 <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 8px;">🗓️ シーズン追加・一覧</h3>
@@ -989,15 +977,15 @@
                             <option value="other_cat">その他</option>
                         </select>
                     </div>
-                    <div class="form-group"><label>モードID (半角英字)</label><input type="text" id="newModeId" placeholder="例: custom_area"></div>
+                    <div class="form-group"><label>モード識別名</label><input type="text" id="newModeId" placeholder="例: custom_area"></div>
                 </div>
                 <div class="row" style="margin-bottom: 8px;">
                     <div class="form-group"><label>表示ラベル名</label><input type="text" id="newModeLabel" placeholder="例: カスタムエリア"></div>
                     <div class="form-group">
                         <label>紐づくステージ枠</label>
                         <select id="newModeType">
-                            <option value="turf">ナワバリ (turf)</option>
-                            <option value="ranked">ガチ・イベント・その他 (ranked)</option>
+                            <option value="turf">ナワバリ</option>
+                            <option value="ranked">ガチ・イベント・その他</option>
                         </select>
                     </div>
                 </div>
@@ -1506,8 +1494,6 @@
         };
 
         async function fetchSplatoonSchedule(notify = false) {
-            const badge = document.getElementById("apiStatusBadge");
-            if (badge) badge.textContent = "スケジュールAPI 同期中...";
             try {
                 const res = await fetch(SPLA3_ENDPOINTS.allSchedule, {
                     headers: { "User-Agent": "SplatoonStatsTracker/1.0" }
@@ -1536,17 +1522,13 @@
                     if (evRes && Array.isArray(evRes.results)) liveScheduleData.event = evRes.results;
                 }
 
-                const timeLabel = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
-                if (badge) badge.textContent = `スケジュール同期済 (${timeLabel})`;
-
                 if (document.getElementById("matchModal").style.display === "flex") {
                     updateFormModes(true);
                 }
                 if (notify) showToast("最新のステージ・ルール情報を反映しました");
             } catch (err) {
                 console.warn("Splatoon API fetch error:", err);
-                if (badge) badge.textContent = "スケジュールAPI オフライン";
-                if (notify) showToast("スケジュールAPIの取得に失敗しました（通常のリストを使用します）");
+                if (notify) showToast("スケジュール情報の取得に失敗しました");
             }
         }
 
@@ -1669,7 +1651,6 @@
         function initDB() {
             try {
                 if (!window.indexedDB) {
-                    document.getElementById("dbStatusBadge").textContent = "メモリ動作 (IndexedDB非対応)";
                     initDynamicFilters();
                     updateFormModes();
                     updatePartyAndTeammates();
@@ -1678,7 +1659,6 @@
                 }
                 const request = indexedDB.open("Splatoon_Stats_DB", 3);
                 request.onerror = () => {
-                    document.getElementById("dbStatusBadge").textContent = "メモリフォールバック稼働中";
                     initDynamicFilters();
                     updateFormModes();
                     updatePartyAndTeammates();
@@ -1695,7 +1675,6 @@
                 };
                 request.onsuccess = e => {
                     db = e.target.result;
-                    document.getElementById("dbStatusBadge").textContent = "IndexedDB v3 稼働中 (全データ永続化)";
                     loadSettingsAndMatches();
                 };
             } catch (err) {
@@ -1849,7 +1828,7 @@
                     const row = document.createElement("div");
                     row.className = "config-item-row";
                     row.innerHTML = `
-                        <span><strong>${escapeHTML(m.label)}</strong> <span style="font-size:0.75rem; color:var(--accent-cyan);">[${escapeHTML(cat)} / ${escapeHTML(m.id)}]</span></span>
+                        <span><strong>${escapeHTML(m.label)}</strong></span>
                         <div style="display:flex; gap:6px;">
                             <button type="button" class="btn-warning" onclick="editMode('${cat}', ${idx})">修正</button>
                             <button type="button" class="btn-danger" onclick="deleteMode('${cat}', ${idx})">削除</button>
@@ -2035,7 +2014,7 @@
             if (!newLabel || !newLabel.trim()) return;
             const trimmedLabel = newLabel.trim();
 
-            const newIdInput = prompt(`モードIDを変更する場合は入力してください：`, oldMode.id);
+            const newIdInput = prompt(`モード識別名を変更する場合は入力してください：`, oldMode.id);
             if (!newIdInput || !newIdInput.trim()) return;
             const trimmedId = newIdInput.trim();
 
@@ -2257,7 +2236,7 @@
                     const titlePart = activeSched.eventTitle ? `【${activeSched.eventTitle}】` : "";
                     const rulePart = activeSched.ruleName ? ` (${activeSched.ruleName})` : "";
                     hintBox.style.display = "block";
-                    hintBox.textContent = `📡 APIスケジュール (${timeRange}): ${titlePart}${liveStages.join(" / ")}${rulePart} を優先表示中`;
+                    hintBox.textContent = `📡 現在のスケジュール (${timeRange}): ${titlePart}${liveStages.join(" / ")}${rulePart} を優先表示中`;
                 }
             } else {
                 maps.forEach(map => {
