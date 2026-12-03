@@ -1,0 +1,3150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Splatoon Stats & Analytics Tracker - Master Edition</title>
+    <style>
+        /* 見やすく落ち着いたスプラトゥーン風インクカラー変数 */
+        :root {
+            --bg-color: #111625;
+            --bg-ink-glow: radial-gradient(circle at 12% 8%, rgba(244, 63, 142, 0.12), transparent 36%),
+                           radial-gradient(circle at 88% 12%, rgba(163, 230, 53, 0.10), transparent 38%),
+                           radial-gradient(circle at 50% 95%, rgba(56, 189, 248, 0.10), transparent 45%);
+            --card-bg: #182034;
+            --card-border: #2c3854;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --accent: #a3e635;
+            --accent-secondary: #f43f8e;
+            --accent-cyan: #38bdf8;
+            --accent-yellow: #facc15;
+            --accent-hover: #bef264;
+            --danger: #fb7185;
+            --success: #a3e635;
+            --party-color: #a3e635;
+            --random-color: #38bdf8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: var(--bg-ink-glow);
+            background-attachment: fixed;
+            color: var(--text-main);
+            padding: 20px;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            border-bottom: 2px solid var(--card-border);
+            padding-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        h1::before {
+            content: "";
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #212b45;
+            color: var(--text-main);
+            border: 1.5px solid #364569;
+            padding: 8px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            font-weight: 700;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+        }
+
+        button:hover {
+            background: #2a3757;
+            color: #ffffff;
+            border-color: var(--accent-cyan);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            color: #111827;
+            font-weight: 800;
+            border: 1.5px solid var(--accent-hover);
+            box-shadow: 0 2px 10px rgba(163, 230, 53, 0.22);
+        }
+
+        .btn-accent:hover {
+            background: var(--accent-hover);
+            color: #0f172a;
+            border-color: #ffffff;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 1000px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 6px 20px rgba(6, 10, 20, 0.35);
+        }
+
+        .card h2 {
+            font-size: 1.08rem;
+            font-weight: 800;
+            margin-bottom: 16px;
+            border-bottom: 1.5px solid var(--card-border);
+            padding-bottom: 8px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card h2::before {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            margin-bottom: 4px;
+        }
+
+        input, select {
+            width: 100%;
+            background: #0f1524;
+            border: 1.5px solid #33415c;
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 0.94rem;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input::placeholder {
+            color: #64748b;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+        }
+
+        optgroup {
+            background: #182034;
+            color: var(--accent);
+            font-weight: 800;
+        }
+
+        optgroup option {
+            background: #0f1524;
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        .teammate-row {
+            background: rgba(15, 21, 36, 0.75);
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            border: 1px solid var(--card-border);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .badge.party {
+            background: rgba(163, 230, 53, 0.14);
+            color: var(--party-color);
+            border: 1px solid rgba(163, 230, 53, 0.35);
+        }
+
+        .badge.random {
+            background: rgba(56, 189, 248, 0.14);
+            color: var(--random-color);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+
+        .badge.opponent {
+            background: rgba(244, 63, 142, 0.15);
+            color: #f9a8d4;
+            border: 1px solid rgba(244, 63, 142, 0.38);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .kpi-box {
+            background: #131a2c;
+            border: 1px solid var(--card-border);
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .kpi-box .val {
+            font-size: 1.28rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .kpi-box .lbl {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .filter-section {
+            margin-bottom: 12px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 4px;
+            max-height: 135px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #121829;
+            color: #e2e8f0;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid #2c3854;
+            transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+        }
+
+        .checkbox-label:hover {
+            color: #ffffff;
+            border-color: var(--accent-cyan);
+            background: #1c263f;
+        }
+
+        .checkbox-label input {
+            width: auto;
+            accent-color: var(--accent);
+        }
+
+        .analytics-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.9rem;
+            margin-top: 8px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+        }
+
+        .analytics-table th, .analytics-table td {
+            border-bottom: 1px solid var(--card-border);
+            padding: 9px 12px;
+            text-align: left;
+        }
+
+        .analytics-table th {
+            background: #202a42;
+            color: #e2e8f0;
+            font-weight: 700;
+            font-size: 0.84rem;
+        }
+
+        .analytics-table td {
+            background: #131a2c;
+            color: var(--text-main);
+        }
+
+        .analytics-table tr:hover td {
+            background: #1a233a;
+        }
+
+        .analytics-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* モーダル */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(8, 12, 22, 0.76);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border: 1.5px solid #3c4d73;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 740px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 24px;
+            position: relative;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            background: #212b45;
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border-radius: 50%;
+            font-size: 1.25rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .modal-close:hover {
+            color: var(--text-main);
+            border-color: var(--accent-cyan);
+        }
+
+        .match-item {
+            background: #131a2c;
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .match-info div {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .match-info .match-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .match-stats {
+            text-align: right;
+            font-size: 0.9rem;
+            color: #e2e8f0;
+        }
+
+        .result-win {
+            color: var(--accent);
+            font-weight: 800;
+        }
+
+        .result-lose {
+            color: var(--danger);
+            font-weight: 800;
+        }
+
+        .btn-danger {
+            background: rgba(251, 113, 133, 0.14);
+            color: #fda4af;
+            border: 1px solid rgba(251, 113, 133, 0.45);
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .btn-danger:hover {
+            background: #e11d48;
+            color: #ffffff;
+            border-color: #e11d48;
+        }
+
+        .btn-warning {
+            background: rgba(250, 204, 21, 0.14);
+            color: #fde047;
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .btn-warning:hover {
+            background: #eab308;
+            color: #0f172a;
+            border-color: #eab308;
+        }
+
+        .config-item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #131a2c;
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            border: 1px solid var(--card-border);
+            font-size: 0.9rem;
+        }
+
+        .notice-box {
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.32);
+            color: #bae6fd;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+        }
+
+        .toast-banner {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1e293b;
+            color: var(--text-main);
+            border: 1.5px solid var(--accent-cyan);
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            z-index: 2000;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <h1>Splatoon Stats & Analytics Tracker</h1>
+            </div>
+            <div class="header-actions">
+                <button class="btn-accent" onclick="openModal()">➕ 新規マッチ登録</button>
+                <button onclick="fetchSplatoonSchedule(true)">🔄 スケジュール更新</button>
+                <button onclick="openConfigModal()">⚙️ ステージ・モード・ブキ・シーズン管理</button>
+                <button onclick="exportJSON()">JSON出力 (全データ)</button>
+                <button onclick="document.getElementById('importFile').click()">JSONインポート</button>
+                <input type="file" id="importFile" style="display:none" accept=".json" onchange="importJSON(event)">
+            </div>
+        </header>
+
+        <div class="main-layout">
+            <!-- 左側：フィルターパネル -->
+            <div>
+                <div class="card">
+                    <h2>フィルタリング設定</h2>
+                    <div class="row" style="margin-bottom: 10px;">
+                        <div class="form-group">
+                            <label>検索ロジック</label>
+                            <select id="filterLogic" onchange="renderDashboard()">
+                                <option value="AND">AND (すべて満たす)</option>
+                                <option value="OR">OR (いずれか満たす)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>直近の試合数</label>
+                            <div style="display: flex; gap: 4px; align-items: center;">
+                                <select id="filterRecent" onchange="toggleRecentCustom(); renderDashboard();" style="flex: 1;">
+                                    <option value="0">制限なし</option>
+                                    <option value="5">直近 5試合</option>
+                                    <option value="10">直近 10試合</option>
+                                    <option value="20">直近 20試合</option>
+                                    <option value="50">直近 50試合</option>
+                                    <option value="custom">カスタム...</option>
+                                </select>
+                                <input type="number" id="filterRecentCustom" min="1" value="15" placeholder="試合数" style="display: none; width: 74px;" oninput="renderDashboard()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>期間フィルター</label>
+                        <div style="display: flex; gap: 4px; align-items: center;">
+                            <select id="filterPeriod" onchange="togglePeriodCustom(); renderDashboard();" style="flex: 1;">
+                                <option value="all">全期間</option>
+                                <option value="today">今日</option>
+                                <option value="24h">過去24時間</option>
+                                <option value="3d">過去3日間</option>
+                                <option value="7d">過去7日間</option>
+                                <option value="30d">過去30日間</option>
+                                <option value="custom">カスタム...</option>
+                            </select>
+                            <input type="number" id="filterPeriodCustom" min="1" value="14" placeholder="日数" style="display: none; width: 74px;" oninput="renderDashboard()">
+                        </div>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>シーズン</label>
+                        <select id="filterSeason" onchange="renderDashboard()">
+                            <option value="ALL">すべてのシーズン</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>モード大枠</label>
+                        <div class="checkbox-group" id="filterCategoryGroup">
+                            <label class="checkbox-label"><input type="checkbox" value="turf_cat" checked onchange="renderDashboard()"> ナワバリ</label>
+                            <label class="checkbox-label"><input type="checkbox" value="open_cat" checked onchange="renderDashboard()"> オープン</label>
+                            <label class="checkbox-label"><input type="checkbox" value="challenge_cat" checked onchange="renderDashboard()"> チャレンジ</label>
+                            <label class="checkbox-label"><input type="checkbox" value="x_cat" checked onchange="renderDashboard()"> Xマッチ</label>
+                            <label class="checkbox-label"><input type="checkbox" value="event_cat" checked onchange="renderDashboard()"> イベント</label>
+                            <label class="checkbox-label"><input type="checkbox" value="private_cat" checked onchange="renderDashboard()"> プラべ</label>
+                            <label class="checkbox-label"><input type="checkbox" value="scrim_cat" checked onchange="renderDashboard()"> 対抗戦</label>
+                            <label class="checkbox-label"><input type="checkbox" value="tournament_cat" checked onchange="renderDashboard()"> 大会</label>
+                            <label class="checkbox-label"><input type="checkbox" value="taiman_cat" checked onchange="renderDashboard()"> タイマン</label>
+                            <label class="checkbox-label"><input type="checkbox" value="other_cat" checked onchange="renderDashboard()"> その他</label>
+                        </div>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>ルール・モード</label>
+                        <div class="checkbox-group" id="filterModeGroup"></div>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>ステージ</label>
+                        <div class="checkbox-group" id="filterMapGroup"></div>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>使用ブキ</label>
+                        <select id="filterWeapon" onchange="renderDashboard()"></select>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>ブキ最小使用回数</label>
+                        <div style="display: flex; gap: 4px; align-items: center;">
+                            <select id="filterMinWeaponUsage" onchange="toggleWeaponUsageCustom(); renderDashboard();" style="flex: 1;">
+                                <option value="0">制限なし</option>
+                                <option value="3">3試合以上使用</option>
+                                <option value="5">5試合以上使用</option>
+                                <option value="10">10試合以上使用</option>
+                                <option value="20">20試合以上使用</option>
+                                <option value="custom">カスタム...</option>
+                            </select>
+                            <input type="number" id="filterMinWeaponUsageCustom" min="1" value="15" placeholder="回数" style="display: none; width: 74px;" oninput="renderDashboard()">
+                        </div>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>相手ブキ (記録あり)</label>
+                        <select id="filterOpponentWeapon" onchange="renderDashboard()"></select>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>相手ブキ最小使用回数</label>
+                        <div style="display: flex; gap: 4px; align-items: center;">
+                            <select id="filterMinOpponentWeaponUsage" onchange="toggleOpponentWeaponUsageCustom(); renderDashboard();" style="flex: 1;">
+                                <option value="0">制限なし</option>
+                                <option value="3">3試合以上出現</option>
+                                <option value="5">5試合以上出現</option>
+                                <option value="10">10試合以上出現</option>
+                                <option value="20">20試合以上出現</option>
+                                <option value="custom">カスタム...</option>
+                            </select>
+                            <input type="number" id="filterMinOpponentWeaponUsageCustom" min="1" value="15" placeholder="回数" style="display: none; width: 74px;" oninput="renderDashboard()">
+                        </div>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>味方ブキ最小使用回数</label>
+                        <div style="display: flex; gap: 4px; align-items: center;">
+                            <select id="filterMinTeammateWeaponUsage" onchange="toggleTeammateWeaponUsageCustom(); renderDashboard();" style="flex: 1;">
+                                <option value="0">制限なし</option>
+                                <option value="3">3試合以上出現</option>
+                                <option value="5">5試合以上出現</option>
+                                <option value="10">10試合以上出現</option>
+                                <option value="20">20試合以上出現</option>
+                                <option value="custom">カスタム...</option>
+                            </select>
+                            <input type="number" id="filterMinTeammateWeaponUsageCustom" min="1" value="15" placeholder="回数" style="display: none; width: 74px;" oninput="renderDashboard()">
+                        </div>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>チーム人数</label>
+                        <div class="checkbox-group" id="filterTeamSizeGroup">
+                            <label class="checkbox-label"><input type="checkbox" value="solo" checked onchange="renderDashboard()"> ソロ (1人)</label>
+                            <label class="checkbox-label"><input type="checkbox" value="duo" checked onchange="renderDashboard()"> デュオ (2人)</label>
+                            <label class="checkbox-label"><input type="checkbox" value="trio" checked onchange="renderDashboard()"> トリオ (3人)</label>
+                            <label class="checkbox-label"><input type="checkbox" value="squad" checked onchange="renderDashboard()"> 4人チーム</label>
+                        </div>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>パーティ状況</label>
+                        <div class="checkbox-group" id="filterPartyTypeGroup">
+                            <label class="checkbox-label"><input type="checkbox" value="solo_queue" checked onchange="renderDashboard()"> 1人 (野良)</label>
+                            <label class="checkbox-label"><input type="checkbox" value="partial_party" checked onchange="renderDashboard()"> 一部フレンド</label>
+                            <label class="checkbox-label"><input type="checkbox" value="full_party" checked onchange="renderDashboard()"> 全員フレンド</label>
+                        </div>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>勝敗フィルター</label>
+                        <select id="filterResult" onchange="renderDashboard()">
+                            <option value="all">すべて (WIN / LOSE)</option>
+                            <option value="win">WIN (勝利) のみ</option>
+                            <option value="lose">LOSE (敗北) のみ</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>最小 K/D フィルター</label>
+                        <select id="filterMinKD" onchange="renderDashboard()">
+                            <option value="0">制限なし</option>
+                            <option value="1">K/D 1.0 以上</option>
+                            <option value="2">K/D 2.0 以上</option>
+                            <option value="3">K/D 3.0 以上</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右側：統計ダッシュボード & 分析 -->
+            <div>
+                <div class="card">
+                    <h2>統計ダッシュボード</h2>
+                    <div class="kpi-grid" id="kpiGrid"></div>
+                    <div id="xPowerRuleGrid" class="kpi-grid" style="display: none; margin-top: 10px;"></div>
+
+                    <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin: 16px 0 8px 0;">フレンド vs 野良 貢献度比較</h3>
+                    <div class="kpi-grid" id="comparisonGrid"></div>
+                </div>
+
+                <div class="card">
+                    <h2>使用ブキ別パフォーマンス分析</h2>
+                    <div style="overflow-x: auto;">
+                        <table class="analytics-table" id="weaponAnalyticsTable">
+                            <thead>
+                                <tr>
+                                    <th>使用ブキ</th>
+                                    <th>試合数</th>
+                                    <th>勝率</th>
+                                    <th>平均キル</th>
+                                    <th>平均デス</th>
+                                    <th>平均K/D</th>
+                                    <th>平均塗りpt</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>相手ブキ別 自分の勝率分析</h2>
+                    <div style="overflow-x: auto;">
+                        <table class="analytics-table" id="opponentWeaponAnalyticsTable">
+                            <thead>
+                                <tr>
+                                    <th>相手ブキ</th>
+                                    <th>対戦数</th>
+                                    <th>自分の勝率</th>
+                                    <th>対このブキ平均K/D</th>
+                                    <th>相手平均K/D</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>登録履歴</h2>
+                    <div id="matchHistoryList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- モーダル：新規マッチ登録 -->
+    <div class="modal-overlay" id="matchModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+            <h2 style="margin-bottom: 16px; color: var(--accent);">➕ 新規マッチ戦績登録</h2>
+            <form id="matchForm" onsubmit="saveMatch(event)">
+                <div class="row">
+                    <div class="form-group">
+                        <label>対戦日時 (空欄で現在時刻)</label>
+                        <input type="datetime-local" id="inputDate" onchange="syncSeasonFromDate(); updateFormModes(true);">
+                    </div>
+                    <div class="form-group">
+                        <label>勝敗結果</label>
+                        <select id="inputResult" required>
+                            <option value="win">WIN (勝利)</option>
+                            <option value="lose">LOSE (敗北)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>シーズン（日時から自動選択・変更可）</label>
+                    <div style="display: flex; gap: 6px; align-items: center;">
+                        <select id="inputSeason" onchange="toggleCustomSeasonInput()" style="flex: 1;"></select>
+                        <input type="text" id="inputSeasonCustom" placeholder="カスタムシーズン名" style="display: none; flex: 1;">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label>モード大枠</label>
+                        <select id="inputCategory" onchange="updateFormModes(true); updatePartyAndTeammates();">
+                            <option value="turf_cat">ナワバリ</option>
+                            <option value="open_cat">オープン</option>
+                            <option value="challenge_cat">チャレンジ</option>
+                            <option value="x_cat">Xマッチ</option>
+                            <option value="event_cat">イベント</option>
+                            <option value="private_cat">プラべ</option>
+                            <option value="scrim_cat">対抗戦</option>
+                            <option value="tournament_cat">大会</option>
+                            <option value="taiman_cat">タイマン</option>
+                            <option value="other_cat">その他</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>ルール・モード</label>
+                        <select id="inputMode" onchange="updateFormMaps(true); updatePartyAndTeammates();"></select>
+                    </div>
+                </div>
+
+                <div id="scheduleHintBox" class="notice-box" style="display: none;"></div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label>ステージ</label>
+                        <select id="inputMap"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>メモ / 場所タグ（任意）</label>
+                        <input type="text" id="inputLocation" placeholder="例: 自宅 / 通話あり">
+                    </div>
+                </div>
+
+                <div class="form-group" id="xPowerGroup" style="display: none;">
+                    <label id="xPowerLabel">現在XP / Xパワー（任意）</label>
+                    <input type="number" step="0.1" min="0" id="inputXPower" placeholder="例: 2450.5">
+                </div>
+
+                <div id="modeRuleNotice" class="notice-box" style="display: none;"></div>
+
+                <div class="row" id="teamSizeAndPartyRow">
+                    <div class="form-group">
+                        <label>チーム人数</label>
+                        <select id="inputTeamSize" onchange="updatePartyAndTeammates()">
+                            <option value="squad" selected>4人チーム (4v4)</option>
+                            <option value="trio">トリオ (3人)</option>
+                            <option value="duo">デュオ (2人)</option>
+                            <option value="solo">ソロ (1人)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="partyTypeGroup">
+                        <label>パーティ状況</label>
+                        <select id="inputPartyType" onchange="updatePartyAndTeammates()">
+                            <option value="solo_queue">1人 (野良)</option>
+                            <option value="partial_party" selected>一部フレンド</option>
+                            <option value="full_party">全員フレンド</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" id="randomsCountGroup">
+                    <label>野良の人数</label>
+                    <select id="inputRandomsCount" onchange="updateTeammateRows()"></select>
+                </div>
+
+                <div class="card" style="background: rgba(11, 17, 40, 0.72); padding: 14px; margin-top: 12px;">
+                    <label style="font-weight: 800; color: var(--accent); margin-bottom: 8px;">自分のスタッツ</label>
+                    <div class="form-group">
+                        <label>使用ブキ</label>
+                        <select id="myWeapon"></select>
+                    </div>
+                    <div class="row-3" style="margin-bottom: 10px;">
+                        <div class="form-group"><label>キル数</label><input type="number" min="0" id="myKills" required placeholder="0" oninput="calcMyKD()"></div>
+                        <div class="form-group"><label>デス数</label><input type="number" min="0" id="myDeaths" required placeholder="0" oninput="calcMyKD()"></div>
+                        <div class="form-group"><label>塗りポイント (p)</label><input type="number" min="0" id="myTurf" placeholder="0"></div>
+                    </div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted); text-align: right;">自動計算 K/D: <span id="myKDPreview" style="color: var(--accent-yellow); font-weight: 900;">0.00</span></div>
+                </div>
+
+                <div id="teammatesSection" style="margin-top: 12px;">
+                    <label style="font-weight: 800; color: var(--accent-cyan); margin-bottom: 6px;">味方のスタッツ（任意）</label>
+                    <div id="teammatesContainer"></div>
+                </div>
+
+                <div id="opponentSection" class="card" style="background: rgba(11, 17, 40, 0.72); padding: 14px; margin-top: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <label id="opponentSectionLabel" style="font-weight: 800; color: #ff85bc; margin-bottom: 0;">対戦相手スタッツ（任意・相手ブキ別勝率に反映）</label>
+                        <button type="button" id="toggleOpponentBtn" onclick="toggleOpponentFields()" style="padding: 4px 12px; font-size: 0.78rem;">入力欄を開く</button>
+                    </div>
+                    <div id="opponentFieldsBody">
+                        <div class="badge opponent">⚔️ 対戦相手</div>
+                        <div class="row" style="margin-bottom: 8px;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label>相手名前（任意）</label>
+                                <input type="text" id="oppName" placeholder="例: 相手プレイヤー">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label>相手ブキ</label>
+                                <select id="oppWeapon"></select>
+                            </div>
+                        </div>
+                        <div class="row-3">
+                            <div class="form-group" style="margin-bottom: 0;"><label>相手キル数</label><input type="number" min="0" id="oppKills" placeholder="0" oninput="calcOppKD()"></div>
+                            <div class="form-group" style="margin-bottom: 0;"><label>相手デス数</label><input type="number" min="0" id="oppDeaths" placeholder="0" oninput="calcOppKD()"></div>
+                            <div class="form-group" style="margin-bottom: 0;"><label>相手塗りpt</label><input type="number" min="0" id="oppTurf" placeholder="0"></div>
+                        </div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted); text-align: right; margin-top: 6px;">相手 K/D: <span id="oppKDPreview" style="color: #ff85bc; font-weight: 900;">0.00</span></div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-accent" style="width: 100%; padding: 12px; margin-top: 12px;">戦績を登録して閉じる</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル：ステージ・モード・ブキ・シーズン管理 -->
+    <div class="modal-overlay" id="configModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeConfigModal()">&times;</button>
+            <h2 style="margin-bottom: 16px; color: var(--accent-yellow);">⚙️ ステージ・モード・ブキ・シーズン管理</h2>
+
+            <div style="margin-bottom: 24px;">
+                <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 8px;">🗓️ シーズン追加・一覧</h3>
+                <div class="row" style="margin-bottom: 8px;">
+                    <div class="form-group"><label>シーズン名</label><input type="text" id="newSeasonName" placeholder="例: 2027春 Fresh Season"></div>
+                    <div class="form-group"><label>開始日 (任意)</label><input type="date" id="newSeasonStart"></div>
+                </div>
+                <div class="row" style="margin-bottom: 8px;">
+                    <div class="form-group"><label>終了日 (任意)</label><input type="date" id="newSeasonEnd"></div>
+                    <div class="form-group" style="display:flex; align-items:flex-end;">
+                        <button type="button" class="btn-accent" onclick="addCustomSeason()" style="width: 100%;">シーズンを追加</button>
+                    </div>
+                </div>
+                <div id="configSeasonList" style="max-height: 150px; overflow-y: auto;"></div>
+            </div>
+
+            <hr style="border-color: var(--card-border); margin: 20px 0;">
+
+            <div style="margin-bottom: 24px;">
+                <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 8px;">➕ 新規ステージ追加</h3>
+                <div class="row" style="margin-bottom: 8px;">
+                    <div class="form-group"><label>ステージ名</label><input type="text" id="newMapName" placeholder="例: 新ステージ"></div>
+                    <div class="form-group">
+                        <label>ルールタイプ</label>
+                        <select id="newMapType">
+                            <option value="turf">ナワバリ (turf)</option>
+                            <option value="ranked">ガチ・イベント・その他 (ranked)</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="button" class="btn-accent" onclick="addCustomMap()" style="width: 100%;">ステージを追加</button>
+            </div>
+
+            <div style="margin-bottom: 24px;">
+                <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 8px;">🗺️ 登録済みステージ一覧 (削除・修正)</h3>
+                <div id="configMapList" style="max-height: 150px; overflow-y: auto;"></div>
+            </div>
+
+            <hr style="border-color: var(--card-border); margin: 20px 0;">
+
+            <div style="margin-bottom: 24px;">
+                <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 8px;">➕ 新規ルール・モード追加</h3>
+                <div class="row" style="margin-bottom: 8px;">
+                    <div class="form-group">
+                        <label>モード大枠</label>
+                        <select id="newModeCat">
+                            <option value="turf_cat">ナワバリ</option>
+                            <option value="open_cat">オープン</option>
+                            <option value="challenge_cat">チャレンジ</option>
+                            <option value="x_cat">Xマッチ</option>
+                            <option value="event_cat">イベント</option>
+                            <option value="private_cat">プラべ</option>
+                            <option value="scrim_cat">対抗戦</option>
+                            <option value="tournament_cat">大会</option>
+                            <option value="taiman_cat">タイマン</option>
+                            <option value="other_cat">その他</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>モード識別名</label><input type="text" id="newModeId" placeholder="例: custom_area"></div>
+                </div>
+                <div class="row" style="margin-bottom: 8px;">
+                    <div class="form-group"><label>表示ラベル名</label><input type="text" id="newModeLabel" placeholder="例: カスタムエリア"></div>
+                    <div class="form-group">
+                        <label>紐づくステージ枠</label>
+                        <select id="newModeType">
+                            <option value="turf">ナワバリ</option>
+                            <option value="ranked">ガチ・イベント・その他</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="button" class="btn-accent" onclick="addCustomMode()" style="width: 100%;">モードを追加</button>
+            </div>
+
+            <div style="margin-bottom: 24px;">
+                <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 8px;">🎮 登録済みモード一覧 (削除・修正)</h3>
+                <div id="configModeList" style="max-height: 180px; overflow-y: auto;"></div>
+            </div>
+
+            <hr style="border-color: var(--card-border); margin: 20px 0;">
+
+            <div style="margin-bottom: 24px;">
+                <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 8px;">🔫 新規ブキ追加</h3>
+                <div class="row" style="margin-bottom: 8px;">
+                    <div class="form-group">
+                        <label>ブキ種別</label>
+                        <select id="newWeaponCategory">
+                            <option value="シューター">シューター</option>
+                            <option value="ローラー">ローラー</option>
+                            <option value="ワイパー">ワイパー</option>
+                            <option value="フデ">フデ</option>
+                            <option value="ブラスター">ブラスター</option>
+                            <option value="スロッシャー">スロッシャー</option>
+                            <option value="マニューバー">マニューバー</option>
+                            <option value="シェルター">シェルター</option>
+                            <option value="ストリンガー">ストリンガー</option>
+                            <option value="スピナー">スピナー</option>
+                            <option value="チャージャー">チャージャー</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>ブキ名</label><input type="text" id="newWeaponName" placeholder="例: スプラシューターカスタム"></div>
+                </div>
+                <button type="button" class="btn-accent" onclick="addCustomWeapon()" style="width: 100%;">ブキを追加</button>
+            </div>
+
+            <div style="margin-bottom: 24px;">
+                <h3 style="font-size: 0.95rem; color: var(--accent-cyan); margin-bottom: 8px;">🔫 追加済みカスタムブキ一覧</h3>
+                <div id="configCustomWeaponList" style="max-height: 140px; overflow-y: auto;"></div>
+            </div>
+
+            <hr style="border-color: var(--card-border); margin: 20px 0;">
+
+            <div>
+                <h3 style="font-size: 0.95rem; color: var(--danger); margin-bottom: 8px;">⚠️ データベース管理</h3>
+                <button type="button" class="btn-danger" onclick="resetSettingsToDefault()" style="padding: 8px 14px; font-size: 0.85rem;">ステージ・モード・ブキ・シーズン設定を初期状態に戻す (試合履歴は維持)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastBanner" class="toast-banner"></div>
+
+    <script>
+        const DEFAULT_MODES = {
+            turf_cat: [
+                { id: "turf_war", label: "ナワバリバトル", type: "turf" }
+            ],
+            open_cat: [
+                { id: "open_area", label: "バンカラマッチ オープン (ガチエリア)", type: "ranked" },
+                { id: "open_tower", label: "バンカラマッチ オープン (ガチヤグラ)", type: "ranked" },
+                { id: "open_rainmaker", label: "バンカラマッチ オープン (ガチホコバトル)", type: "ranked" },
+                { id: "open_clam", label: "バンカラマッチ オープン (ガチアサリ)", type: "ranked" }
+            ],
+            challenge_cat: [
+                { id: "challenge_area", label: "バンカラマッチ チャレンジ (ガチエリア)", type: "ranked" },
+                { id: "challenge_tower", label: "バンカラマッチ チャレンジ (ガチヤグラ)", type: "ranked" },
+                { id: "challenge_rainmaker", label: "バンカラマッチ チャレンジ (ガチホコバトル)", type: "ranked" },
+                { id: "challenge_clam", label: "バンカラマッチ チャレンジ (ガチアサリ)", type: "ranked" }
+            ],
+            x_cat: [
+                { id: "x_area", label: "Xマッチ (ガチエリア)", type: "ranked" },
+                { id: "x_tower", label: "Xマッチ (ガチヤグラ)", type: "ranked" },
+                { id: "x_rainmaker", label: "Xマッチ (ガチホコバトル)", type: "ranked" },
+                { id: "x_clam", label: "Xマッチ (ガチアサリ)", type: "ranked" }
+            ],
+            event_cat: [
+                { id: "event_match", label: "イベントマッチ", type: "ranked" },
+                { id: "tricolor_match", label: "トリカラマッチ", type: "turf" }
+            ],
+            private_cat: [
+                { id: "private_turf", label: "プラベ (ナワバリバトル)", type: "turf" },
+                { id: "private_area", label: "プラベ (ガチエリア)", type: "ranked" },
+                { id: "private_tower", label: "プラベ (ガチヤグラ)", type: "ranked" },
+                { id: "private_rainmaker", label: "プラベ (ガチホコバトル)", type: "ranked" },
+                { id: "private_clam", label: "プラベ (ガチアサリ)", type: "ranked" },
+                { id: "private_tricolor", label: "プラベ (トリカラマッチ)", type: "turf" }
+            ],
+            scrim_cat: [
+                { id: "scrim_area", label: "対抗戦 (ガチエリア)", type: "ranked" },
+                { id: "scrim_tower", label: "対抗戦 (ガチヤグラ)", type: "ranked" },
+                { id: "scrim_rainmaker", label: "対抗戦 (ガチホコバトル)", type: "ranked" },
+                { id: "scrim_clam", label: "対抗戦 (ガチアサリ)", type: "ranked" }
+            ],
+            tournament_cat: [
+                { id: "tournament_area", label: "大会 (ガチエリア)", type: "ranked" },
+                { id: "tournament_tower", label: "大会 (ガチヤグラ)", type: "ranked" },
+                { id: "tournament_rainmaker", label: "大会 (ガチホコバトル)", type: "ranked" },
+                { id: "tournament_clam", label: "大会 (ガチアサリ)", type: "ranked" },
+                { id: "tournament_turf", label: "大会 (ナワバリバトル)", type: "turf" }
+            ],
+            taiman_cat: [
+                { id: "taiman_kills", label: "キル数勝負 (1v1)", type: "ranked" },
+                { id: "taiman_rule", label: "ルール勝負 (1v1)", type: "ranked" }
+            ],
+            other_cat: [
+                { id: "other_match", label: "その他マッチ", type: "ranked" }
+            ]
+        };
+
+        const BATTLE_STAGES = [
+            "ユノハナ大渓谷",
+            "ゴンズイ地区",
+            "ナメロウ金属",
+            "ヤガラ市場",
+            "マテガイ放水路",
+            "クサヤ温泉",
+            "ナンプラー遺跡",
+            "タラポートショッピングパーク",
+            "タカアシ経済特区",
+            "オヒョウ海運",
+            "バイガイ亭",
+            "カジキ空港",
+            "リュウグウターミナル",
+            "海女美術大学",
+            "チョウザメ造船",
+            "ザトウマーケット",
+            "スメーシーワールド",
+            "マンタマリア号",
+            "コンブトラック",
+            "マサバ海峡大橋",
+            "キンメダイ美術館",
+            "マヒマヒリゾート&スパ",
+            "ヒラメが丘団地",
+            "ネギトロ炭鉱",
+            "デカライン高架下"
+        ];
+
+        const DEFAULT_MAPS = {
+            turf: [...BATTLE_STAGES],
+            ranked: [...BATTLE_STAGES]
+        };
+
+        const DEFAULT_WEAPONS_BY_CATEGORY = {
+            "シューター": [
+                "わかばシューター",
+                "もみじシューター",
+                "スプラシューター",
+                "スプラシューターコラボ",
+                "スプラシューター煌(コウ)",
+                "N-ZAP85",
+                "N-ZAP89",
+                "プロモデラーMG",
+                "プロモデラーRG",
+                "プロモデラー彩(サイ)",
+                "ボールドマーカー",
+                "ボールドマーカーネオ",
+                "シャープマーカー",
+                "シャープマーカーネオ",
+                "シャープマーカーGECK",
+                ".52ガロン",
+                ".52ガロンデコ",
+                ".96ガロン",
+                ".96ガロンデコ",
+                ".96ガロン爪(ソウ)",
+                "L3リールガン",
+                "L3リールガンD",
+                "L3リールガン箔(ハク)",
+                "H3リールガン",
+                "H3リールガンD",
+                "H3リールガンSNAK",
+                "プライムシューター",
+                "プライムシューターコラボ",
+                "プライムシューターFRZN",
+                "ジェットスイーパー",
+                "ジェットスイーパーカスタム",
+                "ジェットスイーパーCOBR",
+                "ボトルガイザー",
+                "ボトルガイザーフォイル",
+                "スペースシューター",
+                "スペースシューターコラボ"
+            ],
+            "ローラー": [
+                "スプラローラー",
+                "スプラローラーコラボ",
+                "カーボンローラー",
+                "カーボンローラーデコ",
+                "カーボンローラーANGL",
+                "ヴァリアブルローラー",
+                "ヴァリアブルローラーフォイル",
+                "ダイナモローラー",
+                "ダイナモローラーテスラ",
+                "ダイナモローラー冥(メイ)",
+                "ワイドローラー",
+                "ワイドローラーコラボ",
+                "ワイドローラー惑(ワク)"
+            ],
+            "ワイパー": [
+                "ドライブワイパー",
+                "ドライブワイパーデコ",
+                "ドライブワイパーRUST",
+                "ジムワイパー",
+                "ジムワイパー・ヒュー",
+                "ジムワイパー封",
+                "デンタルワイパーミント",
+                "デンタルワイパースミ"
+            ],
+            "フデ": [
+                "パブロ",
+                "パブロ・ヒュー",
+                "ホクサイ",
+                "ホクサイ・ヒュー",
+                "ホクサイ彗(スイ)",
+                "フィンセント",
+                "フィンセント・ヒュー",
+                "フィンセントBRNZ"
+            ],
+            "ブラスター": [
+                "ホットブラスター",
+                "ホットブラスターカスタム",
+                "ホットブラスター艶(エン)",
+                "ロングブラスター",
+                "ロングブラスターカスタム",
+                "ノヴァブラスター",
+                "ノヴァブラスターネオ",
+                "クラッシュブラスター",
+                "クラッシュブラスターネオ",
+                "ラピッドブラスター",
+                "ラピッドブラスターデコ",
+                "Rブラスターエリート",
+                "Rブラスターエリートデコ",
+                "RブラスターエリートWNTR",
+                "S-BLAST92",
+                "S-BLAST91"
+            ],
+            "スロッシャー": [
+                "バケットスロッシャー",
+                "バケットスロッシャーデコ",
+                "ヒッセン",
+                "ヒッセン・ヒュー",
+                "ヒッセンASH",
+                "スクリュースロッシャー",
+                "スクリュースロッシャーネオ",
+                "エクスプロッシャー",
+                "エクスプロッシャーカスタム",
+                "オーバーフロッシャー",
+                "オーバーフロッシャーデコ",
+                "モップリン",
+                "モップリンD",
+                "モップリン角(カク)"
+            ],
+            "マニューバー": [
+                "スプラマニューバー",
+                "スプラマニューバーコラボ",
+                "スプラマニューバー耀(ヨウ)",
+                "スパッタリー",
+                "スパッタリー・ヒュー",
+                "スパッタリーOWL",
+                "クアッドホッパーブラック",
+                "クアッドホッパーホワイト",
+                "ケルビン525",
+                "ケルビン525デコ",
+                "デュアルスイーパー",
+                "デュアルスイーパーカスタム",
+                "デュアルスイーパー蹄(テイ)",
+                "ガエンFF",
+                "ガエンFFカスタム"
+            ],
+            "シェルター": [
+                "パラシェルター",
+                "パラシェルターソレーラ",
+                "キャンピングシェルター",
+                "キャンピングシェルターソレーラ",
+                "キャンピングシェルターCREM",
+                "スパイガジェット",
+                "スパイガジェットソレーラ",
+                "スパイガジェット繚(リョウ)",
+                "24式張替傘・甲",
+                "24式張替傘・乙"
+            ],
+            "ストリンガー": [
+                "トライストリンガー",
+                "トライストリンガーコラボ",
+                "トライストリンガー燈(トウ)",
+                "LACT-450",
+                "LACT-450デコ",
+                "LACT-450MILK",
+                "フルイドV",
+                "フルイドVカスタム"
+            ],
+            "スピナー": [
+                "スプラスピナー",
+                "スプラスピナーコラボ",
+                "スプラスピナーPYTN",
+                "バレルスピナー",
+                "バレルスピナーデコ",
+                "クーゲルシュライバー",
+                "クーゲルシュライバー・ヒュー",
+                "ノーチラス47",
+                "ノーチラス79",
+                "イグザミナー",
+                "イグザミナー・ヒュー",
+                "ハイドラント",
+                "ハイドラントカスタム",
+                "ハイドラント圧(アツ)"
+            ],
+            "チャージャー": [
+                "スプラチャージャー",
+                "スプラチャージャーコラボ",
+                "スプラチャージャーFRST",
+                "スプラスコープ",
+                "スプラスコープコラボ",
+                "スプラスコープFRST",
+                "リッター4K",
+                "リッター4Kカスタム",
+                "4Kスコープ",
+                "4Kスコープカスタム",
+                "スクイックリンα",
+                "スクイックリンβ",
+                "ソイチューバー",
+                "ソイチューバーカスタム",
+                "14式竹筒銃・甲",
+                "14式竹筒銃・乙",
+                "R-PEN/5H",
+                "R-PEN/5B"
+            ]
+        };
+
+        let MODES_DEF = JSON.parse(JSON.stringify(DEFAULT_MODES));
+        let MAPS_DEF = JSON.parse(JSON.stringify(DEFAULT_MAPS));
+        let WEAPONS_BY_CATEGORY = JSON.parse(JSON.stringify(DEFAULT_WEAPONS_BY_CATEGORY));
+        let CUSTOM_WEAPONS = [];
+        let CUSTOM_SEASONS = [];
+
+        let db = null;
+        let matchesData = [];
+        let memoryMatches = [];
+        let opponentExpandedInNormalMode = false;
+        let toastTimer = null;
+
+        // スプラトゥーン3 シーズン定義・自動判定ユーティリティ
+        const SPLATOON_SEASONS = [
+            { id: "2022_autumn", label: "2022秋 Drizzle Season", start: "2022-09-09T00:00:00+09:00", end: "2022-12-01T09:00:00+09:00" },
+            { id: "2022_winter", label: "2022冬 Chill Season", start: "2022-12-01T09:00:00+09:00", end: "2023-03-01T09:00:00+09:00" },
+            { id: "2023_spring", label: "2023春 Fresh Season", start: "2023-03-01T09:00:00+09:00", end: "2023-06-01T09:00:00+09:00" },
+            { id: "2023_summer", label: "2023夏 Sizzle Season", start: "2023-06-01T09:00:00+09:00", end: "2023-09-01T09:00:00+09:00" },
+            { id: "2023_autumn", label: "2023秋 Drizzle Season", start: "2023-09-01T09:00:00+09:00", end: "2023-12-01T09:00:00+09:00" },
+            { id: "2023_winter", label: "2023冬 Chill Season", start: "2023-12-01T09:00:00+09:00", end: "2024-03-01T09:00:00+09:00" },
+            { id: "2024_spring", label: "2024春 Fresh Season", start: "2024-03-01T09:00:00+09:00", end: "2024-06-01T09:00:00+09:00" },
+            { id: "2024_summer", label: "2024夏 Sizzle Season", start: "2024-06-01T09:00:00+09:00", end: "2024-09-01T09:00:00+09:00" }
+        ];
+
+        function detectSeasonFromTimestamp(ts) {
+            const target = Number(ts) || Date.now();
+            for (const s of CUSTOM_SEASONS) {
+                if (s.start && s.end) {
+                    const st = new Date(s.start + (s.start.length <= 10 ? "T00:00:00+09:00" : "")).getTime();
+                    const et = new Date(s.end + (s.end.length <= 10 ? "T23:59:59+09:00" : "")).getTime();
+                    if (!isNaN(st) && !isNaN(en) && target >= st && target <= et) {
+                        return s.label;
+                    }
+                }
+            }
+            for (const s of SPLATOON_SEASONS) {
+                const st = new Date(s.start).getTime();
+                const et = new Date(s.end).getTime();
+                if (target >= st && target < et) {
+                    return s.label;
+                }
+            }
+            const d = new Date(target);
+            const shifted = new Date(d.getTime() - 9 * 60 * 60 * 1000);
+            const year = shifted.getUTCFullYear();
+            const month = shifted.getUTCMonth() + 1;
+
+            if (month >= 3 && month <= 5) return `${year}春 Fresh Season`;
+            if (month >= 6 && month <= 8) return `${year}夏 Sizzle Season`;
+            if (month >= 9 && month <= 11) return `${year}秋 Drizzle Season`;
+            const winterYear = month === 12 ? year : year - 1;
+            return `${winterYear}冬 Chill Season`;
+        }
+
+        function getSeasonListOptions() {
+            const set = new Set();
+            const nowTs = Date.now();
+            const currentSeason = detectSeasonFromTimestamp(nowTs);
+            set.add(currentSeason);
+
+            CUSTOM_SEASONS.forEach(s => {
+                if (s && s.label) set.add(s.label);
+            });
+
+            const cursor = new Date();
+            for (let i = 0; i < 12; i++) {
+                const pastDate = new Date(cursor.getFullYear(), cursor.getMonth() - i * 3, 15, 12, 0, 0);
+                if (pastDate.getTime() >= new Date("2024-09-01T09:00:00+09:00").getTime()) {
+                    set.add(detectSeasonFromTimestamp(pastDate.getTime()));
+                }
+            }
+
+            [...SPLATOON_SEASONS].reverse().forEach(s => set.add(s.label));
+
+            (matchesData || []).forEach(m => {
+                if (m.season && String(m.season).trim()) {
+                    set.add(String(m.season).trim());
+                }
+            });
+
+            return Array.from(set);
+        }
+
+        function populateSeasonSelects() {
+            const seasons = getSeasonListOptions();
+            const filterSelect = document.getElementById("filterSeason");
+            const inputSelect = document.getElementById("inputSeason");
+
+            if (filterSelect) {
+                const prevFilter = filterSelect.value || "ALL";
+                filterSelect.innerHTML = `<option value="ALL">すべてのシーズン</option>` +
+                    seasons.map(s => `<option value="${escapeAttr(s)}">${escapeHTML(s)}</option>`).join("");
+                if (prevFilter === "ALL" || seasons.includes(prevFilter)) {
+                    filterSelect.value = prevFilter;
+                }
+            }
+
+            if (inputSelect) {
+                const prevInput = inputSelect.value;
+                inputSelect.innerHTML =
+                    seasons.map(s => `<option value="${escapeAttr(s)}">${escapeHTML(s)}</option>`).join("") +
+                    `<option value="__custom__">カスタム入力...</option>`;
+                if (prevInput && (seasons.includes(prevInput) || prevInput === "__custom__")) {
+                    inputSelect.value = prevInput;
+                } else {
+                    syncSeasonFromDate();
+                }
+            }
+        }
+
+        function syncSeasonFromDate() {
+            const inputSelect = document.getElementById("inputSeason");
+            const customInput = document.getElementById("inputSeasonCustom");
+            if (!inputSelect) return;
+
+            const dateVal = document.getElementById("inputDate")?.value;
+            const ts = dateVal ? new Date(dateVal).getTime() : Date.now();
+            const detected = detectSeasonFromTimestamp(isNaN(ts) ? Date.now() : ts);
+
+            const exists = Array.from(inputSelect.options).some(o => o.value === detected);
+            if (!exists) {
+                const opt = document.createElement("option");
+                opt.value = detected;
+                opt.textContent = detected;
+                inputSelect.insertBefore(opt, inputSelect.firstChild);
+            }
+            inputSelect.value = detected;
+            if (customInput) customInput.style.display = "none";
+        }
+
+        function toggleCustomSeasonInput() {
+            const inputSelect = document.getElementById("inputSeason");
+            const customInput = document.getElementById("inputSeasonCustom");
+            if (!inputSelect || !customInput) return;
+            customInput.style.display = (inputSelect.value === "__custom__") ? "inline-block" : "none";
+            if (inputSelect.value === "__custom__") {
+                customInput.focus();
+            }
+        }
+
+        // Spla3 API スケジュールキャッシュ
+        const SPLA3_ENDPOINTS = {
+            allSchedule: "https://spla3.yuu26.com/api/schedule",
+            regularNow: "https://spla3.yuu26.com/api/regular/now",
+            bankaraOpenNext: "https://spla3.yuu26.com/api/bankara-open/next",
+            bankaraChallengeSchedule: "https://spla3.yuu26.com/api/bankara-challenge/schedule",
+            xSchedule: "https://spla3.yuu26.com/api/x/schedule",
+            eventSchedule: "https://spla3.yuu26.com/api/event/schedule",
+            festSchedule: "https://spla3.yuu26.com/api/fest/schedule",
+            festChallengeSchedule: "https://spla3.yuu26.com/api/fest-challenge/schedule"
+        };
+
+        let liveScheduleData = {
+            regular: [],
+            bankara_open: [],
+            bankara_challenge: [],
+            x: [],
+            event: [],
+            fest: [],
+            fest_challenge: [],
+            fetchedAt: null
+        };
+
+        const RULE_KEY_TO_SUFFIX = {
+            TURF_WAR: "turf",
+            AREA: "area",
+            LOFT: "tower",
+            GOAL: "rainmaker",
+            CLAM: "clam"
+        };
+
+        const RULE_NAME_TO_SUFFIX = {
+            "ナワバリバトル": "turf",
+            "ガチエリア": "area",
+            "ガチヤグラ": "tower",
+            "ガチホコバトル": "rainmaker",
+            "ガチアサリ": "clam"
+        };
+
+        async function fetchSplatoonSchedule(notify = false) {
+            try {
+                const res = await fetch(SPLA3_ENDPOINTS.allSchedule, {
+                    headers: { "User-Agent": "SplatoonStatsTracker/1.0" }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+                const r = json.result || {};
+
+                liveScheduleData = {
+                    regular: Array.isArray(r.regular) ? r.regular : [],
+                    bankara_open: Array.isArray(r.bankara_open) ? r.bankara_open : [],
+                    bankara_challenge: Array.isArray(r.bankara_challenge) ? r.bankara_challenge : [],
+                    x: Array.isArray(r.x) ? r.x : [],
+                    event: Array.isArray(r.event) ? r.event : [],
+                    fest: Array.isArray(r.fest) ? r.fest : [],
+                    fest_challenge: Array.isArray(r.fest_challenge) ? r.fest_challenge : [],
+                    fetchedAt: Date.now()
+                };
+
+                if (liveScheduleData.regular.length === 0) {
+                    const regRes = await fetch(SPLA3_ENDPOINTS.regularNow).then(x => x.ok ? x.json() : null).catch(() => null);
+                    if (regRes && Array.isArray(regRes.results)) liveScheduleData.regular = regRes.results;
+                }
+                if (liveScheduleData.event.length === 0) {
+                    const evRes = await fetch(SPLA3_ENDPOINTS.eventSchedule).then(x => x.ok ? x.json() : null).catch(() => null);
+                    if (evRes && Array.isArray(evRes.results)) liveScheduleData.event = evRes.results;
+                }
+
+                if (document.getElementById("matchModal").style.display === "flex") {
+                    updateFormModes(true);
+                }
+                if (notify) showToast("最新のステージ・ルール情報を反映しました");
+            } catch (err) {
+                console.warn("Splatoon API fetch error:", err);
+                if (notify) showToast("スケジュール情報の取得に失敗しました");
+            }
+        }
+
+        function getTargetTimestampForSchedule() {
+            const dateVal = document.getElementById("inputDate")?.value;
+            if (dateVal) {
+                const parsed = new Date(dateVal).getTime();
+                if (!isNaN(parsed)) return parsed;
+            }
+            return Date.now();
+        }
+
+        function findActiveScheduleSlot(slots, targetTs) {
+            if (!Array.isArray(slots) || slots.length === 0) return null;
+            const matched = slots.find(s => {
+                const st = s.start_time ? new Date(s.start_time).getTime() : 0;
+                const et = s.end_time ? new Date(s.end_time).getTime() : 0;
+                return st && et && targetTs >= st && targetTs < et;
+            });
+            return matched || slots[0];
+        }
+
+        function getActiveScheduleForCategory(cat, modeId) {
+            const targetTs = getTargetTimestampForSchedule();
+            let slots = [];
+            if (cat === "turf_cat") {
+                slots = liveScheduleData.fest.length > 0 && findActiveScheduleSlot(liveScheduleData.fest, targetTs)?.stages?.length
+                    ? liveScheduleData.fest
+                    : liveScheduleData.regular;
+            } else if (cat === "open_cat") {
+                slots = liveScheduleData.bankara_open;
+            } else if (cat === "challenge_cat") {
+                slots = liveScheduleData.bankara_challenge;
+            } else if (cat === "x_cat") {
+                slots = liveScheduleData.x;
+            } else if (cat === "event_cat") {
+                slots = modeId === "tricolor_match" ? liveScheduleData.fest : liveScheduleData.event;
+            } else {
+                return null;
+            }
+
+            const slot = findActiveScheduleSlot(slots, targetTs);
+            if (!slot) return null;
+
+            const stages = Array.isArray(slot.stages)
+                ? slot.stages.map(st => st?.name).filter(Boolean)
+                : [];
+            const ruleKey = slot.rule?.key || "";
+            const ruleName = slot.rule?.name || "";
+            const ruleSuffix = RULE_KEY_TO_SUFFIX[ruleKey] || RULE_NAME_TO_SUFFIX[ruleName] || "";
+            const eventTitle = slot.event?.name || "";
+
+            return {
+                stages,
+                ruleKey,
+                ruleName,
+                ruleSuffix,
+                eventTitle,
+                startTime: slot.start_time,
+                endTime: slot.end_time
+            };
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById("toastBanner");
+            if (!el) return;
+            el.textContent = msg;
+            el.style.display = "block";
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.style.display = "none";
+            }, 3000);
+        }
+
+        function getAllWeapons() {
+            const set = new Set();
+            Object.keys(WEAPONS_BY_CATEGORY).forEach(cat => {
+                (WEAPONS_BY_CATEGORY[cat] || []).forEach(w => set.add(w));
+            });
+            CUSTOM_WEAPONS.forEach(w => {
+                if (w && w.name) set.add(w.name);
+            });
+            return Array.from(set);
+        }
+
+        function buildWeaponSelectHTML(includeEmpty = false, emptyLabel = "選択なし / 未記録") {
+            let html = includeEmpty ? `<option value="">${emptyLabel}</option>` : "";
+            Object.keys(WEAPONS_BY_CATEGORY).forEach(cat => {
+                const list = WEAPONS_BY_CATEGORY[cat] || [];
+                if (list.length > 0) {
+                    html += `<optgroup label="${cat}">`;
+                    list.forEach(w => {
+                        html += `<option value="${escapeAttr(w)}">${escapeHTML(w)}</option>`;
+                    });
+                    html += `</optgroup>`;
+                }
+            });
+            if (CUSTOM_WEAPONS.length > 0) {
+                html += `<optgroup label="追加ブキ">`;
+                CUSTOM_WEAPONS.forEach(w => {
+                    html += `<option value="${escapeAttr(w.name)}">${escapeHTML(w.name)} (${escapeHTML(w.category)})</option>`;
+                });
+                html += `</optgroup>`;
+            }
+            return html;
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+
+        function initDB() {
+            try {
+                if (!window.indexedDB) {
+                    initDynamicFilters();
+                    updateFormModes();
+                    updatePartyAndTeammates();
+                    renderDashboard();
+                    return;
+                }
+                const request = indexedDB.open("Splatoon_Stats_DB", 3);
+                request.onerror = () => {
+                    initDynamicFilters();
+                    updateFormModes();
+                    updatePartyAndTeammates();
+                    renderDashboard();
+                };
+                request.onupgradeneeded = e => {
+                    const upgradeDb = e.target.result;
+                    if (!upgradeDb.objectStoreNames.contains("matches")) {
+                        upgradeDb.createObjectStore("matches", { keyPath: "id" });
+                    }
+                    if (!upgradeDb.objectStoreNames.contains("settings")) {
+                        upgradeDb.createObjectStore("settings", { keyPath: "key" });
+                    }
+                };
+                request.onsuccess = e => {
+                    db = e.target.result;
+                    loadSettingsAndMatches();
+                };
+            } catch (err) {
+                console.error(err);
+                initDynamicFilters();
+                updateFormModes();
+                updatePartyAndTeammates();
+                renderDashboard();
+            }
+        }
+
+        function saveSettingToIDB(key, value) {
+            return new Promise((resolve) => {
+                if (!db) return resolve();
+                try {
+                    const tx = db.transaction("settings", "readwrite");
+                    tx.objectStore("settings").put({ key, value });
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                } catch (e) {
+                    resolve();
+                }
+            });
+        }
+
+        function getSettingFromIDB(key) {
+            return new Promise((resolve) => {
+                if (!db) return resolve(null);
+                try {
+                    const tx = db.transaction("settings", "readonly");
+                    const req = tx.objectStore("settings").get(key);
+                    req.onsuccess = () => resolve(req.result ? req.result.value : null);
+                    req.onerror = () => resolve(null);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function loadSettingsAndMatches() {
+            const savedModes = await getSettingFromIDB("modes_def");
+            if (savedModes && typeof savedModes === "object") {
+                MODES_DEF = savedModes;
+            } else {
+                MODES_DEF = JSON.parse(JSON.stringify(DEFAULT_MODES));
+                await saveSettingToIDB("modes_def", MODES_DEF);
+            }
+
+            const savedMaps = await getSettingFromIDB("maps_def");
+            if (savedMaps && typeof savedMaps === "object") {
+                MAPS_DEF = savedMaps;
+            } else {
+                MAPS_DEF = JSON.parse(JSON.stringify(DEFAULT_MAPS));
+                await saveSettingToIDB("maps_def", MAPS_DEF);
+            }
+
+            const savedCustomWeapons = await getSettingFromIDB("custom_weapons");
+            CUSTOM_WEAPONS = Array.isArray(savedCustomWeapons) ? savedCustomWeapons : [];
+
+            const savedCustomSeasons = await getSettingFromIDB("custom_seasons");
+            CUSTOM_SEASONS = Array.isArray(savedCustomSeasons) ? savedCustomSeasons : [];
+
+            initDynamicFilters();
+            updateFormModes();
+            updatePartyAndTeammates();
+            loadMatches();
+        }
+
+        function initDynamicFilters() {
+            const modeGroup = document.getElementById("filterModeGroup");
+            modeGroup.innerHTML = "";
+            Object.keys(MODES_DEF).forEach(cat => {
+                (MODES_DEF[cat] || []).forEach(m => {
+                    const lbl = document.createElement("label");
+                    lbl.className = "checkbox-label";
+                    lbl.innerHTML = `<input type="checkbox" value="${escapeAttr(m.id)}" checked onchange="renderDashboard()"> ${escapeHTML(m.label)}`;
+                    modeGroup.appendChild(lbl);
+                });
+            });
+
+            const mapGroup = document.getElementById("filterMapGroup");
+            mapGroup.innerHTML = "";
+            const uniqueMaps = Array.from(new Set([...(MAPS_DEF.turf || []), ...(MAPS_DEF.ranked || [])]));
+            uniqueMaps.forEach(mapName => {
+                const lbl = document.createElement("label");
+                lbl.className = "checkbox-label";
+                lbl.innerHTML = `<input type="checkbox" value="${escapeAttr(mapName)}" checked onchange="renderDashboard()"> ${escapeHTML(mapName)}`;
+                mapGroup.appendChild(lbl);
+            });
+
+            const prevMyWeapon = document.getElementById("filterWeapon").value;
+            document.getElementById("filterWeapon").innerHTML = `<option value="ALL">すべてのブキ</option>` + buildWeaponSelectHTML(false);
+            if (prevMyWeapon) document.getElementById("filterWeapon").value = prevMyWeapon;
+
+            const prevOppWeapon = document.getElementById("filterOpponentWeapon").value;
+            document.getElementById("filterOpponentWeapon").innerHTML = `<option value="ALL">すべての相手ブキ</option>` + buildWeaponSelectHTML(false);
+            if (prevOppWeapon) document.getElementById("filterOpponentWeapon").value = prevOppWeapon;
+
+            const prevFormMyWeapon = document.getElementById("myWeapon").value;
+            document.getElementById("myWeapon").innerHTML = buildWeaponSelectHTML(false);
+            if (prevFormMyWeapon) document.getElementById("myWeapon").value = prevFormMyWeapon;
+
+            const prevFormOppWeapon = document.getElementById("oppWeapon").value;
+            document.getElementById("oppWeapon").innerHTML = buildWeaponSelectHTML(true, "相手ブキを選択（任意）");
+            if (prevFormOppWeapon) document.getElementById("oppWeapon").value = prevFormOppWeapon;
+
+            populateSeasonSelects();
+            renderConfigLists();
+        }
+
+        function renderConfigLists() {
+            const seasonListDiv = document.getElementById("configSeasonList");
+            if (seasonListDiv) {
+                seasonListDiv.innerHTML = "";
+                if (CUSTOM_SEASONS.length === 0) {
+                    seasonListDiv.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted);">追加シーズンはありません</div>`;
+                } else {
+                    CUSTOM_SEASONS.forEach((s, idx) => {
+                        const spanRange = (s.start || s.end) ? ` (${s.start || ""}〜${s.end || ""})` : "";
+                        const row = document.createElement("div");
+                        row.className = "config-item-row";
+                        row.innerHTML = `
+                            <span><strong>${escapeHTML(s.label)}</strong> <span style="font-size:0.75rem; color:var(--accent-cyan);">${escapeHTML(spanRange)}</span></span>
+                            <button type="button" class="btn-danger" onclick="deleteCustomSeason(${idx})">削除</button>
+                        `;
+                        seasonListDiv.appendChild(row);
+                    });
+                }
+            }
+
+            const mapListDiv = document.getElementById("configMapList");
+            mapListDiv.innerHTML = "";
+            const uniqueMaps = Array.from(new Set([...(MAPS_DEF.turf || []), ...(MAPS_DEF.ranked || [])]));
+            uniqueMaps.forEach((mapName, idx) => {
+                const row = document.createElement("div");
+                row.className = "config-item-row";
+                row.innerHTML = `
+                    <span><strong>${escapeHTML(mapName)}</strong></span>
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" class="btn-warning" onclick="editMap(${idx})">修正</button>
+                        <button type="button" class="btn-danger" onclick="deleteMap(${idx})">削除</button>
+                    </div>
+                `;
+                mapListDiv.appendChild(row);
+            });
+
+            const modeListDiv = document.getElementById("configModeList");
+            modeListDiv.innerHTML = "";
+            Object.keys(MODES_DEF).forEach(cat => {
+                (MODES_DEF[cat] || []).forEach((m, idx) => {
+                    const row = document.createElement("div");
+                    row.className = "config-item-row";
+                    row.innerHTML = `
+                        <span><strong>${escapeHTML(m.label)}</strong></span>
+                        <div style="display:flex; gap:6px;">
+                            <button type="button" class="btn-warning" onclick="editMode('${cat}', ${idx})">修正</button>
+                            <button type="button" class="btn-danger" onclick="deleteMode('${cat}', ${idx})">削除</button>
+                        </div>
+                    `;
+                    modeListDiv.appendChild(row);
+                });
+            });
+
+            const customWeaponDiv = document.getElementById("configCustomWeaponList");
+            customWeaponDiv.innerHTML = "";
+            if (CUSTOM_WEAPONS.length === 0) {
+                customWeaponDiv.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted);">追加ブキはありません</div>`;
+            } else {
+                CUSTOM_WEAPONS.forEach((w, idx) => {
+                    const row = document.createElement("div");
+                    row.className = "config-item-row";
+                    row.innerHTML = `
+                        <span><strong>${escapeHTML(w.name)}</strong> <span style="font-size:0.75rem; color:var(--accent);">[${escapeHTML(w.category)}]</span></span>
+                        <button type="button" class="btn-danger" onclick="deleteCustomWeapon(${idx})">削除</button>
+                    `;
+                    customWeaponDiv.appendChild(row);
+                });
+            }
+        }
+
+        function openConfigModal() {
+            renderConfigLists();
+            document.getElementById("configModal").style.display = "flex";
+        }
+
+        function closeConfigModal() {
+            document.getElementById("configModal").style.display = "none";
+        }
+
+        async function addCustomSeason() {
+            const nameEl = document.getElementById("newSeasonName");
+            const startEl = document.getElementById("newSeasonStart");
+            const endEl = document.getElementById("newSeasonEnd");
+            const label = nameEl?.value.trim();
+            if (!label) {
+                showToast("シーズン名を入力してください");
+                return;
+            }
+            CUSTOM_SEASONS.push({
+                label,
+                start: startEl?.value || "",
+                end: endEl?.value || ""
+            });
+            await saveSettingToIDB("custom_seasons", CUSTOM_SEASONS);
+            if (nameEl) nameEl.value = "";
+            if (startEl) startEl.value = "";
+            if (endEl) endEl.value = "";
+            populateSeasonSelects();
+            renderConfigLists();
+            renderDashboard();
+            showToast(`シーズン「${label}」を追加しました`);
+        }
+
+        async function deleteCustomSeason(idx) {
+            const target = CUSTOM_SEASONS[idx];
+            if (!target) return;
+            CUSTOM_SEASONS.splice(idx, 1);
+            await saveSettingToIDB("custom_seasons", CUSTOM_SEASONS);
+            populateSeasonSelects();
+            renderConfigLists();
+            renderDashboard();
+            showToast(`シーズン「${target.label}」を削除しました`);
+        }
+
+        async function addCustomMap() {
+            const name = document.getElementById("newMapName").value.trim();
+            if (!name) {
+                showToast("ステージ名を入力してください");
+                return;
+            }
+            ["turf", "ranked"].forEach(t => {
+                if (!Array.isArray(MAPS_DEF[t])) MAPS_DEF[t] = [];
+                if (!MAPS_DEF[t].includes(name)) MAPS_DEF[t].push(name);
+            });
+            await saveSettingToIDB("maps_def", MAPS_DEF);
+            initDynamicFilters();
+            updateFormMaps();
+            renderDashboard();
+            document.getElementById("newMapName").value = "";
+            showToast(`ステージ「${name}」を追加しました`);
+        }
+
+        async function deleteMap(idx) {
+            const uniqueMaps = Array.from(new Set([...(MAPS_DEF.turf || []), ...(MAPS_DEF.ranked || [])]));
+            const mapName = uniqueMaps[idx];
+            if (!mapName) return;
+            ["turf", "ranked"].forEach(t => {
+                MAPS_DEF[t] = (MAPS_DEF[t] || []).filter(m => m !== mapName);
+            });
+            await saveSettingToIDB("maps_def", MAPS_DEF);
+            initDynamicFilters();
+            updateFormMaps();
+            renderDashboard();
+            showToast(`ステージ「${mapName}」を削除しました`);
+        }
+
+        async function editMap(idx) {
+            const uniqueMaps = Array.from(new Set([...(MAPS_DEF.turf || []), ...(MAPS_DEF.ranked || [])]));
+            const oldName = uniqueMaps[idx];
+            if (!oldName) return;
+            const newName = prompt(`「${oldName}」の新しいステージ名を入力してください：`, oldName);
+            if (!newName || !newName.trim() || newName.trim() === oldName) return;
+            const trimmed = newName.trim();
+
+            ["turf", "ranked"].forEach(t => {
+                MAPS_DEF[t] = (MAPS_DEF[t] || []).map(m => (m === oldName ? trimmed : m));
+            });
+            await saveSettingToIDB("maps_def", MAPS_DEF);
+
+            matchesData = matchesData.map(m => (m.map === oldName ? { ...m, map: trimmed } : m));
+            memoryMatches = memoryMatches.map(m => (m.map === oldName ? { ...m, map: trimmed } : m));
+
+            if (db) {
+                try {
+                    const tx = db.transaction("matches", "readwrite");
+                    const store = tx.objectStore("matches");
+                    const req = store.getAll();
+                    req.onsuccess = () => {
+                        (req.result || []).forEach(m => {
+                            if (m.map === oldName) {
+                                m.map = trimmed;
+                                store.put(m);
+                            }
+                        });
+                    };
+                } catch (e) {}
+            }
+
+            initDynamicFilters();
+            updateFormMaps();
+            renderDashboard();
+            showToast(`ステージ名を「${trimmed}」に更新しました`);
+        }
+
+        async function addCustomMode() {
+            const cat = document.getElementById("newModeCat").value;
+            const id = document.getElementById("newModeId").value.trim();
+            const label = document.getElementById("newModeLabel").value.trim();
+            const type = document.getElementById("newModeType").value;
+
+            if (!id || !label) {
+                showToast("モードIDと表示ラベル名を入力してください");
+                return;
+            }
+            if (!MODES_DEF[cat]) MODES_DEF[cat] = [];
+            if (MODES_DEF[cat].some(m => m.id === id)) {
+                showToast("すでに存在するモードIDです");
+                return;
+            }
+            MODES_DEF[cat].push({ id, label, type });
+            await saveSettingToIDB("modes_def", MODES_DEF);
+            initDynamicFilters();
+            updateFormModes();
+            updatePartyAndTeammates();
+            renderDashboard();
+            document.getElementById("newModeId").value = "";
+            document.getElementById("newModeLabel").value = "";
+            showToast(`モード「${label}」を追加しました`);
+        }
+
+        async function deleteMode(cat, idx) {
+            const modeObj = (MODES_DEF[cat] || [])[idx];
+            if (!modeObj) return;
+            MODES_DEF[cat].splice(idx, 1);
+            await saveSettingToIDB("modes_def", MODES_DEF);
+            initDynamicFilters();
+            updateFormModes();
+            updatePartyAndTeammates();
+            renderDashboard();
+            showToast(`モード「${modeObj.label}」を削除しました`);
+        }
+
+        async function editMode(cat, idx) {
+            const oldMode = (MODES_DEF[cat] || [])[idx];
+            if (!oldMode) return;
+            const newLabel = prompt(`「${oldMode.label}」の新しい表示ラベル名を入力してください：`, oldMode.label);
+            if (!newLabel || !newLabel.trim()) return;
+            const trimmedLabel = newLabel.trim();
+
+            const newIdInput = prompt(`モード識別名を変更する場合は入力してください：`, oldMode.id);
+            if (!newIdInput || !newIdInput.trim()) return;
+            const trimmedId = newIdInput.trim();
+
+            const oldId = oldMode.id;
+            oldMode.label = trimmedLabel;
+            oldMode.id = trimmedId;
+
+            await saveSettingToIDB("modes_def", MODES_DEF);
+
+            matchesData = matchesData.map(m => (m.mode === oldId ? { ...m, mode: trimmedId } : m));
+            memoryMatches = memoryMatches.map(m => (m.mode === oldId ? { ...m, mode: trimmedId } : m));
+
+            if (db) {
+                try {
+                    const tx = db.transaction("matches", "readwrite");
+                    const store = tx.objectStore("matches");
+                    const req = store.getAll();
+                    req.onsuccess = () => {
+                        (req.result || []).forEach(m => {
+                            if (m.mode === oldId) {
+                                m.mode = trimmedId;
+                                store.put(m);
+                            }
+                        });
+                    };
+                } catch (e) {}
+            }
+
+            initDynamicFilters();
+            updateFormModes();
+            updatePartyAndTeammates();
+            renderDashboard();
+            showToast(`モード情報を更新しました`);
+        }
+
+        async function addCustomWeapon() {
+            const category = document.getElementById("newWeaponCategory").value;
+            const name = document.getElementById("newWeaponName").value.trim();
+            if (!name) {
+                showToast("ブキ名を入力してください");
+                return;
+            }
+            if (getAllWeapons().includes(name)) {
+                showToast("すでに登録されているブキです");
+                return;
+            }
+            CUSTOM_WEAPONS.push({ category, name });
+            await saveSettingToIDB("custom_weapons", CUSTOM_WEAPONS);
+            initDynamicFilters();
+            document.getElementById("newWeaponName").value = "";
+            showToast(`ブキ「${name}」を追加しました`);
+        }
+
+        async function deleteCustomWeapon(idx) {
+            const target = CUSTOM_WEAPONS[idx];
+            if (!target) return;
+            CUSTOM_WEAPONS.splice(idx, 1);
+            await saveSettingToIDB("custom_weapons", CUSTOM_WEAPONS);
+            initDynamicFilters();
+            renderDashboard();
+            showToast(`ブキ「${target.name}」を削除しました`);
+        }
+
+        async function resetSettingsToDefault() {
+            MODES_DEF = JSON.parse(JSON.stringify(DEFAULT_MODES));
+            MAPS_DEF = JSON.parse(JSON.stringify(DEFAULT_MAPS));
+            WEAPONS_BY_CATEGORY = JSON.parse(JSON.stringify(DEFAULT_WEAPONS_BY_CATEGORY));
+            CUSTOM_WEAPONS = [];
+            CUSTOM_SEASONS = [];
+            await saveSettingToIDB("modes_def", MODES_DEF);
+            await saveSettingToIDB("maps_def", MAPS_DEF);
+            await saveSettingToIDB("custom_weapons", CUSTOM_WEAPONS);
+            await saveSettingToIDB("custom_seasons", CUSTOM_SEASONS);
+            initDynamicFilters();
+            updateFormModes();
+            updatePartyAndTeammates();
+            renderDashboard();
+            showToast("設定を初期状態に戻しました");
+        }
+
+        function toggleRecentCustom() {
+            const val = document.getElementById("filterRecent").value;
+            document.getElementById("filterRecentCustom").style.display = (val === "custom") ? "inline-block" : "none";
+        }
+
+        function togglePeriodCustom() {
+            const val = document.getElementById("filterPeriod").value;
+            document.getElementById("filterPeriodCustom").style.display = (val === "custom") ? "inline-block" : "none";
+        }
+
+        function toggleWeaponUsageCustom() {
+            const val = document.getElementById("filterMinWeaponUsage").value;
+            document.getElementById("filterMinWeaponUsageCustom").style.display = (val === "custom") ? "inline-block" : "none";
+        }
+
+        function toggleOpponentWeaponUsageCustom() {
+            const val = document.getElementById("filterMinOpponentWeaponUsage").value;
+            document.getElementById("filterMinOpponentWeaponUsageCustom").style.display = (val === "custom") ? "inline-block" : "none";
+        }
+
+        function toggleTeammateWeaponUsageCustom() {
+            const val = document.getElementById("filterMinTeammateWeaponUsage").value;
+            document.getElementById("filterMinTeammateWeaponUsageCustom").style.display = (val === "custom") ? "inline-block" : "none";
+        }
+
+        function openModal() {
+            document.getElementById("matchModal").style.display = "flex";
+            populateSeasonSelects();
+            syncSeasonFromDate();
+            if (!liveScheduleData.fetchedAt) {
+                fetchSplatoonSchedule(false);
+            }
+            updateFormModes(true);
+            updatePartyAndTeammates();
+        }
+
+        function closeModal() {
+            document.getElementById("matchModal").style.display = "none";
+        }
+
+        function updateFormModes(preferLiveSchedule = false) {
+            const cat = document.getElementById("inputCategory").value;
+            const modeSelect = document.getElementById("inputMode");
+            const prevMode = modeSelect.value;
+            modeSelect.innerHTML = "";
+            const list = [...(MODES_DEF[cat] || [])];
+            const activeSched = getActiveScheduleForCategory(cat, prevMode);
+
+            let prioritizedModeId = "";
+            if (activeSched && activeSched.ruleSuffix) {
+                const matchedMode = list.find(m => m.id.endsWith(`_${activeSched.ruleSuffix}`) || m.id === activeSched.ruleSuffix);
+                if (matchedMode) {
+                    prioritizedModeId = matchedMode.id;
+                }
+            }
+
+            if (prioritizedModeId) {
+                const activeGroup = document.createElement("optgroup");
+                activeGroup.label = "★ 現在のスケジュール開催ルール";
+                const otherGroup = document.createElement("optgroup");
+                otherGroup.label = "その他のルール";
+
+                list.forEach(m => {
+                    const opt = document.createElement("option");
+                    opt.value = m.id;
+                    if (m.id === prioritizedModeId) {
+                        opt.textContent = `★ ${m.label}`;
+                        activeGroup.appendChild(opt);
+                    } else {
+                        opt.textContent = m.label;
+                        otherGroup.appendChild(opt);
+                    }
+                });
+
+                modeSelect.appendChild(activeGroup);
+                if (otherGroup.children.length > 0) {
+                    modeSelect.appendChild(otherGroup);
+                }
+            } else {
+                list.forEach(m => {
+                    const opt = document.createElement("option");
+                    opt.value = m.id;
+                    opt.textContent = m.label;
+                    modeSelect.appendChild(opt);
+                });
+            }
+
+            if (preferLiveSchedule && prioritizedModeId) {
+                modeSelect.value = prioritizedModeId;
+            } else if (list.some(m => m.id === prevMode)) {
+                modeSelect.value = prevMode;
+            }
+            updateFormMaps(preferLiveSchedule);
+        }
+
+        function updateFormMaps(preferLiveSchedule = false) {
+            const cat = document.getElementById("inputCategory").value;
+            const modeId = document.getElementById("inputMode").value;
+            const modeObj = (MODES_DEF[cat] || []).find(m => m.id === modeId);
+            const mapSelect = document.getElementById("inputMap");
+            const prevMap = mapSelect.value;
+            const hintBox = document.getElementById("scheduleHintBox");
+            mapSelect.innerHTML = "";
+
+            const mapType = modeObj ? modeObj.type : "ranked";
+            const maps = MAPS_DEF[mapType] || BATTLE_STAGES;
+            const activeSched = getActiveScheduleForCategory(cat, modeId);
+            const liveStages = (activeSched && Array.isArray(activeSched.stages)) ? activeSched.stages : [];
+
+            if (liveStages.length > 0) {
+                const liveGroup = document.createElement("optgroup");
+                liveGroup.label = "★ 現在のスケジュールステージ";
+                liveStages.forEach(stageName => {
+                    const opt = document.createElement("option");
+                    opt.value = stageName;
+                    opt.textContent = `★ ${stageName}`;
+                    liveGroup.appendChild(opt);
+                });
+                mapSelect.appendChild(liveGroup);
+
+                const allGroup = document.createElement("optgroup");
+                allGroup.label = "全ステージ一覧";
+                maps.forEach(map => {
+                    if (!liveStages.includes(map)) {
+                        const opt = document.createElement("option");
+                        opt.value = map;
+                        opt.textContent = map;
+                        allGroup.appendChild(opt);
+                    }
+                });
+                if (allGroup.children.length > 0) {
+                    mapSelect.appendChild(allGroup);
+                }
+
+                if (hintBox) {
+                    const timeRange = (activeSched.startTime && activeSched.endTime)
+                        ? `${new Date(activeSched.startTime).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}〜${new Date(activeSched.endTime).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}`
+                        : "現在枠";
+                    const titlePart = activeSched.eventTitle ? `【${activeSched.eventTitle}】` : "";
+                    const rulePart = activeSched.ruleName ? ` (${activeSched.ruleName})` : "";
+                    hintBox.style.display = "block";
+                    hintBox.textContent = `📡 現在のスケジュール (${timeRange}): ${titlePart}${liveStages.join(" / ")}${rulePart} を優先表示中`;
+                }
+            } else {
+                maps.forEach(map => {
+                    const opt = document.createElement("option");
+                    opt.value = map;
+                    opt.textContent = map;
+                    mapSelect.appendChild(opt);
+                });
+                if (hintBox) {
+                    hintBox.style.display = "none";
+                }
+            }
+
+            if (preferLiveSchedule && liveStages.length > 0) {
+                mapSelect.value = liveStages[0];
+            } else if (maps.includes(prevMap) || liveStages.includes(prevMap)) {
+                mapSelect.value = prevMap;
+            }
+        }
+
+        function isFlexibleTeamSizeMode(cat, modeId) {
+            if (["private_cat", "scrim_cat", "tournament_cat", "other_cat"].includes(cat)) {
+                return true;
+            }
+            if (cat === "event_cat" && modeId === "tricolor_match") {
+                return true;
+            }
+            return false;
+        }
+
+        function updateOpponentSectionUI() {
+            const cat = document.getElementById("inputCategory").value;
+            const isTaiman = (cat === "taiman_cat");
+            const body = document.getElementById("opponentFieldsBody");
+            const btn = document.getElementById("toggleOpponentBtn");
+            const label = document.getElementById("opponentSectionLabel");
+
+            if (!body || !btn || !label) return;
+
+            if (isTaiman) {
+                label.textContent = "対戦相手スタッツ（1v1 対戦相手）";
+                btn.style.display = "none";
+                body.style.display = "block";
+            } else {
+                label.textContent = "対戦相手スタッツ（任意・相手ブキ別勝率に反映）";
+                btn.style.display = "inline-block";
+                body.style.display = opponentExpandedInNormalMode ? "block" : "none";
+                btn.textContent = opponentExpandedInNormalMode ? "入力欄を閉じる" : "入力欄を開く";
+            }
+        }
+
+        function toggleOpponentFields() {
+            opponentExpandedInNormalMode = !opponentExpandedInNormalMode;
+            updateOpponentSectionUI();
+        }
+
+        function updatePartyAndTeammates() {
+            const cat = document.getElementById("inputCategory").value;
+            const modeId = document.getElementById("inputMode").value;
+            const xPowerGroup = document.getElementById("xPowerGroup");
+            const xPowerLabel = document.getElementById("xPowerLabel");
+            const xPowerInput = document.getElementById("inputXPower");
+            const teamSizeSelect = document.getElementById("inputTeamSize");
+            const partyTypeSelect = document.getElementById("inputPartyType");
+            const teamSizeAndPartyRow = document.getElementById("teamSizeAndPartyRow");
+            const partyTypeGroup = document.getElementById("partyTypeGroup");
+            const randomGroup = document.getElementById("randomsCountGroup");
+            const randomSelect = document.getElementById("inputRandomsCount");
+            const teammatesSection = document.getElementById("teammatesSection");
+            const noticeBox = document.getElementById("modeRuleNotice");
+
+            if (xPowerGroup) {
+                const isX = (cat === "x_cat");
+                xPowerGroup.style.display = isX ? "block" : "none";
+                if (isX && xPowerLabel && xPowerInput) {
+                    const ruleShort = getXRuleShortLabel(modeId);
+                    xPowerLabel.textContent = `現在XP / Xパワー【${ruleShort}】（任意）`;
+                    const lastRuleMatch = [...(matchesData || [])]
+                        .filter(m => m.category === "x_cat" && m.mode === modeId && m.xPower !== null && m.xPower !== undefined && !isNaN(Number(m.xPower)))
+                        .sort((a, b) => b.timestamp - a.timestamp)[0];
+                    xPowerInput.placeholder = lastRuleMatch
+                        ? `前回 ${ruleShort} XP: ${Number(lastRuleMatch.xPower).toFixed(1)}`
+                        : `例: 2450.5 (${ruleShort})`;
+                }
+            }
+
+            updateOpponentSectionUI();
+
+            if (cat === "taiman_cat") {
+                teamSizeSelect.value = "solo";
+                partyTypeSelect.value = "solo_queue";
+                teamSizeAndPartyRow.style.display = "none";
+                randomGroup.style.display = "none";
+                teammatesSection.style.display = "none";
+                noticeBox.style.display = "block";
+                noticeBox.textContent = "⚔️ タイマンモードは 1v1 固定です。「キル数勝負」または「ルール勝負」を選び、対戦相手のスタッツを入力できます。";
+                return;
+            }
+
+            teammatesSection.style.display = "block";
+            teamSizeAndPartyRow.style.display = "grid";
+
+            const isFlexible = isFlexibleTeamSizeMode(cat, modeId);
+            const isXMatch = (cat === "x_cat");
+
+            if (!isFlexible) {
+                teamSizeSelect.value = "squad";
+                teamSizeSelect.disabled = true;
+            } else {
+                teamSizeSelect.disabled = false;
+            }
+
+            const teamSize = teamSizeSelect.value;
+
+            if (teamSize === "solo") {
+                partyTypeSelect.value = "solo_queue";
+                partyTypeSelect.disabled = true;
+                partyTypeGroup.style.display = "none";
+                randomGroup.style.display = "none";
+            } else {
+                partyTypeSelect.disabled = false;
+                partyTypeGroup.style.display = "block";
+
+                const fullPartyOption = Array.from(partyTypeSelect.options).find(o => o.value === "full_party");
+                if (fullPartyOption) {
+                    if (isXMatch && (teamSize === "squad" || teamSize === "trio")) {
+                        fullPartyOption.disabled = true;
+                        if (partyTypeSelect.value === "full_party") {
+                            partyTypeSelect.value = "partial_party";
+                        }
+                    } else {
+                        fullPartyOption.disabled = false;
+                    }
+                }
+            }
+
+            if (isXMatch && !isFlexible) {
+                noticeBox.style.display = "block";
+                noticeBox.textContent = "🎯 Xマッチは自分を含めてフレンド最大2人まで参加可能です（味方のうちフレンドは最大1人まで）。";
+            } else if (!isFlexible) {
+                noticeBox.style.display = "block";
+                noticeBox.textContent = "🦑 スプラトゥーンの通常対戦は4人チーム（4v4）が基本です。";
+            } else {
+                noticeBox.style.display = "none";
+            }
+
+            const partyType = partyTypeSelect.value;
+            const totalTeammates = teamSize === "squad" ? 3 : (teamSize === "trio" ? 2 : (teamSize === "duo" ? 1 : 0));
+
+            if (partyType === "partial_party" && totalTeammates > 0) {
+                randomGroup.style.display = "block";
+                const prevRandom = parseInt(randomSelect.value || "1", 10);
+                randomSelect.innerHTML = "";
+
+                // Xマッチでは自分を含めてフレンド最大2人（味方内のフレンドは最大1人）までなので、最低野良人数は totalTeammates - 1 以上にする
+                const minRandoms = isXMatch ? Math.max(1, totalTeammates - 1) : 1;
+                const maxRandoms = totalTeammates;
+
+                for (let r = minRandoms; r <= maxRandoms; r++) {
+                    const friendCount = totalTeammates - r;
+                    const opt = document.createElement("option");
+                    opt.value = String(r);
+                    opt.textContent = `野良 ${r}人 (フレンド ${friendCount}人)`;
+                    randomSelect.appendChild(opt);
+                }
+
+                if (prevRandom >= minRandoms && prevRandom <= maxRandoms) {
+                    randomSelect.value = String(prevRandom);
+                } else {
+                    randomSelect.value = String(minRandoms);
+                }
+            } else {
+                randomGroup.style.display = "none";
+            }
+
+            updateTeammateRows();
+        }
+
+        function updateTeammateRows() {
+            const cat = document.getElementById("inputCategory").value;
+            const container = document.getElementById("teammatesContainer");
+            container.innerHTML = "";
+
+            if (cat === "taiman_cat") return;
+
+            const teamSize = document.getElementById("inputTeamSize").value;
+            const partyType = document.getElementById("inputPartyType").value;
+            const isXMatch = (cat === "x_cat");
+
+            const totalTeammates = teamSize === "squad" ? 3 : (teamSize === "trio" ? 2 : (teamSize === "duo" ? 1 : 0));
+            if (totalTeammates === 0) return;
+
+            let randomsCount = 0;
+            if (partyType === "solo_queue") {
+                randomsCount = totalTeammates;
+            } else if (partyType === "full_party") {
+                randomsCount = isXMatch ? Math.max(1, totalTeammates - 1) : 0;
+            } else {
+                randomsCount = parseInt(document.getElementById("inputRandomsCount").value || "1", 10);
+                if (isXMatch) {
+                    randomsCount = Math.max(1, Math.min(totalTeammates, randomsCount));
+                }
+            }
+
+            const partyCount = Math.max(0, totalTeammates - randomsCount);
+
+            for (let i = 0; i < totalTeammates; i++) {
+                const isParty = i < partyCount;
+                const role = isParty ? "party" : "random";
+                const label = isParty ? "🟢 フレンド" : "🔵 野良プレイヤー";
+                const badgeClass = isParty ? "party" : "random";
+
+                const row = document.createElement("div");
+                row.className = "teammate-row";
+                row.innerHTML = `
+                    <div class="badge ${badgeClass}">${label}</div>
+                    <input type="hidden" class="tm-role" value="${role}">
+                    <div class="row" style="margin-bottom:6px;">
+                        <input type="text" class="tm-name" placeholder="名前 (任意)">
+                        <select class="tm-weapon">${buildWeaponSelectHTML(true, "味方ブキ (任意)")}</select>
+                    </div>
+                    <div class="row-3">
+                        <input type="number" min="0" class="tm-kills" placeholder="キル" oninput="calcTmKD(this)">
+                        <input type="number" min="0" class="tm-deaths" placeholder="デス" oninput="calcTmKD(this)">
+                        <input type="number" min="0" class="tm-turf" placeholder="塗りpt">
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); text-align: right; margin-top: 4px;">K/D: <span class="tm-kd" style="color: var(--accent-yellow); font-weight: 700;">0.00</span></div>
+                `;
+                container.appendChild(row);
+            }
+        }
+
+        function calculateKD(k, d) {
+            const kills = Number(k) || 0;
+            const deaths = Number(d) || 0;
+            if (deaths === 0) return Number(kills.toFixed(2));
+            return Number((kills / deaths).toFixed(2));
+        }
+
+        function getXRuleShortLabel(modeId) {
+            const map = {
+                x_area: "ガチエリア",
+                x_tower: "ガチヤグラ",
+                x_rainmaker: "ガチホコ",
+                x_clam: "ガチアサリ"
+            };
+            if (map[modeId]) return map[modeId];
+            const found = (MODES_DEF.x_cat || []).find(m => m.id === modeId);
+            return found ? found.label.replace(/^Xマッチ\s*\(|\)$/g, "") : modeId;
+        }
+
+        function calcMyKD() {
+            const k = document.getElementById("myKills").value;
+            const d = document.getElementById("myDeaths").value;
+            document.getElementById("myKDPreview").textContent = calculateKD(k, d).toFixed(2);
+        }
+
+        function calcOppKD() {
+            const k = document.getElementById("oppKills").value;
+            const d = document.getElementById("oppDeaths").value;
+            document.getElementById("oppKDPreview").textContent = calculateKD(k, d).toFixed(2);
+        }
+
+        function calcTmKD(element) {
+            const row = element.closest(".teammate-row");
+            if (!row) return;
+            const k = row.querySelector(".tm-kills").value;
+            const d = row.querySelector(".tm-deaths").value;
+            row.querySelector(".tm-kd").textContent = calculateKD(k, d).toFixed(2);
+        }
+
+        function saveMatch(e) {
+            e.preventDefault();
+            try {
+                const dateVal = document.getElementById("inputDate").value;
+                const timestamp = dateVal ? new Date(dateVal).getTime() : Date.now();
+
+                const category = document.getElementById("inputCategory").value;
+                const mode = document.getElementById("inputMode").value;
+                const map = document.getElementById("inputMap").value;
+                const result = document.getElementById("inputResult").value;
+                const location = document.getElementById("inputLocation").value.trim();
+
+                const seasonSelectVal = document.getElementById("inputSeason")?.value || "";
+                const seasonCustomVal = document.getElementById("inputSeasonCustom")?.value.trim() || "";
+                const season = (seasonSelectVal === "__custom__")
+                    ? (seasonCustomVal || detectSeasonFromTimestamp(timestamp))
+                    : (seasonSelectVal || detectSeasonFromTimestamp(timestamp));
+
+                const xPowerRaw = document.getElementById("inputXPower")?.value;
+                const xPower = (category === "x_cat" && xPowerRaw !== undefined && xPowerRaw !== "")
+                    ? Number(xPowerRaw)
+                    : null;
+
+                const isTaiman = (category === "taiman_cat");
+                const isXMatch = (category === "x_cat");
+
+                const teamSize = isTaiman ? "solo" : document.getElementById("inputTeamSize").value;
+                const partyType = isTaiman ? "solo_queue" : document.getElementById("inputPartyType").value;
+
+                const totalTeammates = teamSize === "squad" ? 3 : (teamSize === "trio" ? 2 : (teamSize === "duo" ? 1 : 0));
+                let randomsCount = 0;
+                if (!isTaiman && totalTeammates > 0) {
+                    if (partyType === "solo_queue") {
+                        randomsCount = totalTeammates;
+                    } else if (partyType === "full_party") {
+                        randomsCount = isXMatch ? Math.max(1, totalTeammates - 2) : 0;
+                    } else {
+                        randomsCount = parseInt(document.getElementById("inputRandomsCount").value || "1", 10);
+                    }
+                }
+
+                const myWeapon = document.getElementById("myWeapon").value || "";
+                const myKills = Number(document.getElementById("myKills").value) || 0;
+                const myDeaths = Number(document.getElementById("myDeaths").value) || 0;
+                const myTurf = Number(document.getElementById("myTurf").value) || 0;
+
+                const teammates = [];
+                if (!isTaiman) {
+                    document.querySelectorAll(".teammate-row").forEach(row => {
+                        const role = row.querySelector(".tm-role").value;
+                        const name = row.querySelector(".tm-name").value.trim() || (role === "party" ? "フレンド" : "野良");
+                        const weapon = row.querySelector(".tm-weapon").value || "";
+                        const kills = row.querySelector(".tm-kills").value !== "" ? Number(row.querySelector(".tm-kills").value) : null;
+                        const deaths = row.querySelector(".tm-deaths").value !== "" ? Number(row.querySelector(".tm-deaths").value) : null;
+                        const turf = row.querySelector(".tm-turf").value !== "" ? Number(row.querySelector(".tm-turf").value) : null;
+                        const kd = (kills !== null && deaths !== null) ? calculateKD(kills, deaths) : 0;
+
+                        teammates.push({ role, name, weapon, kills, deaths, turf, kd });
+                    });
+                }
+
+                const oppNameRaw = document.getElementById("oppName").value.trim();
+                const oppWeaponRaw = document.getElementById("oppWeapon").value || "";
+                const oppKillsRaw = document.getElementById("oppKills").value;
+                const oppDeathsRaw = document.getElementById("oppDeaths").value;
+                const oppTurfRaw = document.getElementById("oppTurf").value;
+
+                const hasOpponentInput = Boolean(
+                    oppNameRaw || oppWeaponRaw || oppKillsRaw !== "" || oppDeathsRaw !== "" || oppTurfRaw !== ""
+                );
+
+                const oppKills = oppKillsRaw !== "" ? Number(oppKillsRaw) : null;
+                const oppDeaths = oppDeathsRaw !== "" ? Number(oppDeathsRaw) : null;
+                const oppTurf = oppTurfRaw !== "" ? Number(oppTurfRaw) : null;
+
+                const opponentStats = hasOpponentInput ? {
+                    name: oppNameRaw || (isTaiman ? "対戦相手 (1v1)" : "相手"),
+                    weapon: oppWeaponRaw,
+                    kills: oppKills,
+                    deaths: oppDeaths,
+                    turf: oppTurf,
+                    kd: (oppKills !== null && oppDeaths !== null) ? calculateKD(oppKills, oppDeaths) : 0
+                } : null;
+
+                const matchRecord = {
+                    id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `match_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+                    timestamp,
+                    season,
+                    category,
+                    mode,
+                    map,
+                    result,
+                    location: location || "未設定",
+                    xPower,
+                    teamSize,
+                    partyType,
+                    randomsCount,
+                    myStats: {
+                        weapon: myWeapon,
+                        kills: myKills,
+                        deaths: myDeaths,
+                        turf: myTurf,
+                        kd: calculateKD(myKills, myDeaths)
+                    },
+                    teammates,
+                    opponentStats
+                };
+
+                const finishSave = () => {
+                    document.getElementById("matchForm").reset();
+                    document.getElementById("inputDate").value = "";
+                    if (document.getElementById("inputSeasonCustom")) {
+                        document.getElementById("inputSeasonCustom").value = "";
+                        document.getElementById("inputSeasonCustom").style.display = "none";
+                    }
+                    if (document.getElementById("inputXPower")) document.getElementById("inputXPower").value = "";
+                    document.getElementById("myKDPreview").textContent = "0.00";
+                    document.getElementById("oppKDPreview").textContent = "0.00";
+                    opponentExpandedInNormalMode = false;
+                    populateSeasonSelects();
+                    syncSeasonFromDate();
+                    updateFormModes();
+                    updatePartyAndTeammates();
+                    closeModal();
+                    renderDashboard();
+                    showToast("戦績を登録しました！");
+                };
+
+                if (db) {
+                    const tx = db.transaction("matches", "readwrite");
+                    tx.objectStore("matches").add(matchRecord);
+                    tx.oncomplete = () => {
+                        loadMatches();
+                        finishSave();
+                    };
+                    tx.onerror = () => {
+                        memoryMatches.unshift(matchRecord);
+                        matchesData = [...memoryMatches];
+                        finishSave();
+                    };
+                } else {
+                    memoryMatches.unshift(matchRecord);
+                    matchesData = [...memoryMatches];
+                    finishSave();
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("登録中にエラーが発生しました");
+            }
+        }
+
+        function loadMatches() {
+            if (!db) {
+                matchesData = [...memoryMatches];
+                renderDashboard();
+                return;
+            }
+            try {
+                const tx = db.transaction("matches", "readonly");
+                const store = tx.objectStore("matches");
+                const req = store.getAll();
+                req.onsuccess = () => {
+                    matchesData = Array.isArray(req.result) ? req.result : [];
+                    populateSeasonSelects();
+                    renderDashboard();
+                };
+                req.onerror = () => {
+                    matchesData = [...memoryMatches];
+                    populateSeasonSelects();
+                    renderDashboard();
+                };
+            } catch (e) {
+                matchesData = [...memoryMatches];
+                populateSeasonSelects();
+                renderDashboard();
+            }
+        }
+
+        function deleteMatch(id) {
+            memoryMatches = memoryMatches.filter(m => m.id !== id);
+            matchesData = matchesData.filter(m => m.id !== id);
+            if (!db) {
+                renderDashboard();
+                showToast("試合記録を削除しました");
+                return;
+            }
+            try {
+                const tx = db.transaction("matches", "readwrite");
+                tx.objectStore("matches").delete(id);
+                tx.oncomplete = () => {
+                    loadMatches();
+                    showToast("試合記録を削除しました");
+                };
+            } catch (e) {
+                renderDashboard();
+                showToast("試合記録を削除しました");
+            }
+        }
+
+        function renderDashboard() {
+            const logic = document.getElementById("filterLogic").value;
+            let recentLimit = parseInt(document.getElementById("filterRecent").value, 10) || 0;
+            if (document.getElementById("filterRecent").value === "custom") {
+                recentLimit = parseInt(document.getElementById("filterRecentCustom").value, 10) || 0;
+            }
+
+            const period = document.getElementById("filterPeriod").value;
+            const seasonFilter = document.getElementById("filterSeason")?.value || "ALL";
+            const resultFilter = document.getElementById("filterResult").value;
+            const minKDFilter = parseFloat(document.getElementById("filterMinKD").value) || 0;
+            const weaponFilter = document.getElementById("filterWeapon").value;
+            const oppWeaponFilter = document.getElementById("filterOpponentWeapon").value;
+            let minWeaponUsage = parseInt(document.getElementById("filterMinWeaponUsage").value, 10) || 0;
+            if (document.getElementById("filterMinWeaponUsage").value === "custom") {
+                minWeaponUsage = parseInt(document.getElementById("filterMinWeaponUsageCustom").value, 10) || 0;
+            }
+            let minOpponentWeaponUsage = parseInt(document.getElementById("filterMinOpponentWeaponUsage").value, 10) || 0;
+            if (document.getElementById("filterMinOpponentWeaponUsage").value === "custom") {
+                minOpponentWeaponUsage = parseInt(document.getElementById("filterMinOpponentWeaponUsageCustom").value, 10) || 0;
+            }
+            let minTeammateWeaponUsage = parseInt(document.getElementById("filterMinTeammateWeaponUsage").value, 10) || 0;
+            if (document.getElementById("filterMinTeammateWeaponUsage").value === "custom") {
+                minTeammateWeaponUsage = parseInt(document.getElementById("filterMinTeammateWeaponUsageCustom").value, 10) || 0;
+            }
+
+            const checkedCategories = Array.from(document.querySelectorAll('#filterCategoryGroup input:checked')).map(cb => cb.value);
+            const checkedModes = Array.from(document.querySelectorAll('#filterModeGroup input:checked')).map(cb => cb.value);
+            const checkedMaps = Array.from(document.querySelectorAll('#filterMapGroup input:checked')).map(cb => cb.value);
+            const checkedTeamSizes = Array.from(document.querySelectorAll('#filterTeamSizeGroup input:checked')).map(cb => cb.value);
+            const checkedPartyTypes = Array.from(document.querySelectorAll('#filterPartyTypeGroup input:checked')).map(cb => cb.value);
+
+            const now = Date.now();
+            const DAY = 24 * 60 * 60 * 1000;
+
+            let filtered = (matchesData || []).filter(m => {
+                if (period === "today") {
+                    const todayStart = new Date().setHours(0, 0, 0, 0);
+                    if (m.timestamp < todayStart) return false;
+                } else if (period === "24h" && (now - m.timestamp > DAY)) return false;
+                else if (period === "3d" && (now - m.timestamp > 3 * DAY)) return false;
+                else if (period === "7d" && (now - m.timestamp > 7 * DAY)) return false;
+                else if (period === "30d" && (now - m.timestamp > 30 * DAY)) return false;
+                else if (period === "custom") {
+                    const customDays = parseInt(document.getElementById("filterPeriodCustom").value, 10) || 0;
+                    if (customDays > 0 && (now - m.timestamp > customDays * DAY)) return false;
+                }
+
+                if (resultFilter !== "all" && m.result !== resultFilter) return false;
+                if ((m.myStats?.kd || 0) < minKDFilter) return false;
+
+                const matchSeason = (m.season && String(m.season).trim()) ? String(m.season).trim() : detectSeasonFromTimestamp(m.timestamp);
+                if (seasonFilter !== "ALL" && matchSeason !== seasonFilter) return false;
+
+                const myW = m.myStats?.weapon || "";
+                const oppW = m.opponentStats?.weapon || "";
+
+                const conds = [
+                    checkedCategories.includes(m.category),
+                    checkedModes.includes(m.mode),
+                    checkedMaps.includes(m.map),
+                    checkedTeamSizes.includes(m.teamSize),
+                    checkedPartyTypes.includes(m.partyType),
+                    weaponFilter === "ALL" || myW === weaponFilter,
+                    oppWeaponFilter === "ALL" || oppW === oppWeaponFilter
+                ];
+
+                if (logic === "AND") return conds.every(Boolean);
+                return conds.some(Boolean);
+            });
+
+            filtered.sort((a, b) => b.timestamp - a.timestamp);
+            if (recentLimit > 0) {
+                filtered = filtered.slice(0, recentLimit);
+            }
+
+            if (minWeaponUsage > 0) {
+                const weaponUsageCountMap = {};
+                filtered.forEach(m => {
+                    const wName = m.myStats?.weapon || "未設定ブキ";
+                    weaponUsageCountMap[wName] = (weaponUsageCountMap[wName] || 0) + 1;
+                });
+                filtered = filtered.filter(m => {
+                    const wName = m.myStats?.weapon || "未設定ブキ";
+                    return (weaponUsageCountMap[wName] || 0) >= minWeaponUsage;
+                });
+            }
+
+            if (minOpponentWeaponUsage > 0) {
+                const oppWeaponUsageCountMap = {};
+                filtered.forEach(m => {
+                    const owName = m.opponentStats?.weapon || "";
+                    if (owName) {
+                        oppWeaponUsageCountMap[owName] = (oppWeaponUsageCountMap[owName] || 0) + 1;
+                    }
+                });
+                filtered = filtered.filter(m => {
+                    const owName = m.opponentStats?.weapon || "";
+                    return owName !== "" && (oppWeaponUsageCountMap[owName] || 0) >= minOpponentWeaponUsage;
+                });
+            }
+
+            if (minTeammateWeaponUsage > 0) {
+                const tmWeaponUsageCountMap = {};
+                filtered.forEach(m => {
+                    const uniqueTmWeapons = new Set(
+                        (Array.isArray(m.teammates) ? m.teammates : [])
+                            .map(tm => tm.weapon || "")
+                            .filter(Boolean)
+                    );
+                    uniqueTmWeapons.forEach(twName => {
+                        tmWeaponUsageCountMap[twName] = (tmWeaponUsageCountMap[twName] || 0) + 1;
+                    });
+                });
+                filtered = filtered.filter(m => {
+                    if (!Array.isArray(m.teammates)) return false;
+                    return m.teammates.some(tm => {
+                        const twName = tm.weapon || "";
+                        return twName !== "" && (tmWeaponUsageCountMap[twName] || 0) >= minTeammateWeaponUsage;
+                    });
+                });
+            }
+
+            const totalMatches = filtered.length;
+            let wins = 0;
+            let totalKills = 0;
+            let totalDeaths = 0;
+            let totalTurf = 0;
+            let sumKD = 0;
+            const xpByRule = {};
+
+            const partyStats = { count: 0, kills: 0, turf: 0, sumKD: 0 };
+            const randomStats = { count: 0, kills: 0, turf: 0, sumKD: 0 };
+
+            const mapStats = {};
+            const weaponStats = {};
+            const oppWeaponStats = {};
+
+            filtered.forEach(m => {
+                const isWin = m.result === "win";
+                if (isWin) wins++;
+
+                if (m.category === "x_cat" && m.xPower !== null && m.xPower !== undefined && !isNaN(Number(m.xPower))) {
+                    const xpVal = Number(m.xPower);
+                    const ruleKey = m.mode || "x_unknown";
+                    if (!xpByRule[ruleKey]) {
+                        xpByRule[ruleKey] = {
+                            label: getXRuleShortLabel(ruleKey),
+                            latest: xpVal,
+                            max: xpVal
+                        };
+                    } else if (xpVal > xpByRule[ruleKey].max) {
+                        xpByRule[ruleKey].max = xpVal;
+                    }
+                }
+
+                const k = Number(m.myStats?.kills) || 0;
+                const d = Number(m.myStats?.deaths) || 0;
+                const turf = Number(m.myStats?.turf) || 0;
+                const kd = Number(m.myStats?.kd) || calculateKD(k, d);
+
+                totalKills += k;
+                totalDeaths += d;
+                totalTurf += turf;
+                sumKD += kd;
+
+                if (!mapStats[m.map]) {
+                    mapStats[m.map] = { count: 0, wins: 0, kills: 0, deaths: 0, turf: 0, sumKD: 0 };
+                }
+                mapStats[m.map].count++;
+                if (isWin) mapStats[m.map].wins++;
+                mapStats[m.map].kills += k;
+                mapStats[m.map].deaths += d;
+                mapStats[m.map].turf += turf;
+                mapStats[m.map].sumKD += kd;
+
+                const wName = m.myStats?.weapon || "未設定ブキ";
+                if (!weaponStats[wName]) {
+                    weaponStats[wName] = { count: 0, wins: 0, kills: 0, deaths: 0, turf: 0, sumKD: 0 };
+                }
+                weaponStats[wName].count++;
+                if (isWin) weaponStats[wName].wins++;
+                weaponStats[wName].kills += k;
+                weaponStats[wName].deaths += d;
+                weaponStats[wName].turf += turf;
+                weaponStats[wName].sumKD += kd;
+
+                if (m.opponentStats && m.opponentStats.weapon) {
+                    const ow = m.opponentStats.weapon;
+                    if (!oppWeaponStats[ow]) {
+                        oppWeaponStats[ow] = { count: 0, wins: 0, mySumKD: 0, oppKillsSum: 0, oppDeathsSum: 0, oppCombatCount: 0 };
+                    }
+                    oppWeaponStats[ow].count++;
+                    if (isWin) oppWeaponStats[ow].wins++;
+                    oppWeaponStats[ow].mySumKD += kd;
+                    if (m.opponentStats.kills !== null || m.opponentStats.deaths !== null) {
+                        oppWeaponStats[ow].oppCombatCount++;
+                        oppWeaponStats[ow].oppKillsSum += Number(m.opponentStats.kills) || 0;
+                        oppWeaponStats[ow].oppDeathsSum += Number(m.opponentStats.deaths) || 0;
+                    }
+                }
+
+                if (Array.isArray(m.teammates)) {
+                    m.teammates.forEach(tm => {
+                        const target = (tm.role === "party") ? partyStats : randomStats;
+                        if (tm.kills !== null || tm.deaths !== null || tm.turf !== null) {
+                            target.count++;
+                            target.kills += Number(tm.kills) || 0;
+                            target.turf += Number(tm.turf) || 0;
+                            target.sumKD += Number(tm.kd) || 0;
+                        }
+                    });
+                }
+            });
+
+            const winRate = totalMatches ? ((wins / totalMatches) * 100).toFixed(1) : "0.0";
+            const avgKills = totalMatches ? (totalKills / totalMatches).toFixed(1) : "0.0";
+            const avgDeaths = totalMatches ? (totalDeaths / totalMatches).toFixed(1) : "0.0";
+            const overallKD = totalDeaths > 0 ? (totalKills / totalDeaths).toFixed(2) : totalKills.toFixed(2);
+            const avgMatchKD = totalMatches ? (sumKD / totalMatches).toFixed(2) : "0.00";
+            const avgTurf = totalMatches ? Math.round(totalTurf / totalMatches).toLocaleString() : "0";
+
+            document.getElementById("kpiGrid").innerHTML = `
+                <div class="kpi-box"><div class="val">${totalMatches}</div><div class="lbl">総試合数</div></div>
+                <div class="kpi-box"><div class="val" style="color:var(--accent);">${winRate}%</div><div class="lbl">勝率 (${wins}勝)</div></div>
+                <div class="kpi-box"><div class="val">${avgKills}</div><div class="lbl">平均キル</div></div>
+                <div class="kpi-box"><div class="val" style="color:#ff85bc;">${avgDeaths}</div><div class="lbl">平均デス</div></div>
+                <div class="kpi-box"><div class="val">${overallKD}</div><div class="lbl">総合 K/D</div></div>
+                <div class="kpi-box"><div class="val">${avgMatchKD}</div><div class="lbl">平均 K/D</div></div>
+                <div class="kpi-box"><div class="val" style="color:var(--accent-cyan);">${avgTurf}p</div><div class="lbl">平均塗りpt</div></div>
+            `;
+
+            const xRuleGrid = document.getElementById("xPowerRuleGrid");
+            const orderedRuleKeys = ["x_area", "x_tower", "x_rainmaker", "x_clam", ...Object.keys(xpByRule).filter(k => !["x_area", "x_tower", "x_rainmaker", "x_clam"].includes(k))];
+            const activeRuleKeys = orderedRuleKeys.filter(k => xpByRule[k]);
+            if (activeRuleKeys.length > 0) {
+                xRuleGrid.style.display = "grid";
+                xRuleGrid.innerHTML = activeRuleKeys.map(k => {
+                    const info = xpByRule[k];
+                    return `<div class="kpi-box" style="border-color: var(--accent-yellow);"><div class="val" style="color:var(--accent-yellow);">${info.latest.toFixed(1)}</div><div class="lbl">XP ${escapeHTML(info.label)} (最高 ${info.max.toFixed(1)})</div></div>`;
+                }).join("");
+            } else {
+                xRuleGrid.style.display = "none";
+                xRuleGrid.innerHTML = "";
+            }
+
+            const partyAvgK = partyStats.count ? (partyStats.kills / partyStats.count).toFixed(1) : "-";
+            const partyAvgKD = partyStats.count ? (partyStats.sumKD / partyStats.count).toFixed(2) : "-";
+            const randomAvgK = randomStats.count ? (randomStats.kills / randomStats.count).toFixed(1) : "-";
+            const randomAvgKD = randomStats.count ? (randomStats.sumKD / randomStats.count).toFixed(2) : "-";
+
+            document.getElementById("comparisonGrid").innerHTML = `
+                <div class="kpi-box"><div class="val" style="color:var(--party-color);">${partyAvgK}</div><div class="lbl">フレンド平均キル (${partyStats.count}件)</div></div>
+                <div class="kpi-box"><div class="val" style="color:var(--party-color);">${partyAvgKD}</div><div class="lbl">フレンド平均 K/D</div></div>
+                <div class="kpi-box"><div class="val" style="color:var(--random-color);">${randomAvgK}</div><div class="lbl">野良平均キル (${randomStats.count}件)</div></div>
+                <div class="kpi-box"><div class="val" style="color:var(--random-color);">${randomAvgKD}</div><div class="lbl">野良平均 K/D</div></div>
+            `;
+
+            const weaponTableBody = document.querySelector("#weaponAnalyticsTable tbody");
+            weaponTableBody.innerHTML = "";
+            const weaponKeys = Object.keys(weaponStats);
+            if (weaponKeys.length === 0) {
+                weaponTableBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">データなし</td></tr>`;
+            } else {
+                weaponKeys.forEach(wName => {
+                    const wst = weaponStats[wName];
+                    const wWinRate = ((wst.wins / wst.count) * 100).toFixed(1);
+                    const wAvgK = (wst.kills / wst.count).toFixed(1);
+                    const wAvgD = (wst.deaths / wst.count).toFixed(1);
+                    const wAvgKD = (wst.sumKD / wst.count).toFixed(2);
+                    const wAvgTurf = Math.round(wst.turf / wst.count).toLocaleString();
+                    weaponTableBody.innerHTML += `
+                        <tr>
+                            <td><strong style="color:var(--accent-yellow);">${escapeHTML(wName)}</strong></td>
+                            <td>${wst.count}試合</td>
+                            <td style="color:var(--accent); font-weight:800;">${wWinRate}% (${wst.wins}勝)</td>
+                            <td>${wAvgK}</td>
+                            <td style="color:#ff85bc;">${wAvgD}</td>
+                            <td>${wAvgKD}</td>
+                            <td style="color:var(--accent-cyan);">${wAvgTurf}p</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            const oppWeaponTableBody = document.querySelector("#opponentWeaponAnalyticsTable tbody");
+            oppWeaponTableBody.innerHTML = "";
+            const oppWeaponKeys = Object.keys(oppWeaponStats);
+            if (oppWeaponKeys.length === 0) {
+                oppWeaponTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">相手ブキが記録された試合データはまだありません</td></tr>`;
+            } else {
+                oppWeaponKeys.forEach(owName => {
+                    const ost = oppWeaponStats[owName];
+                    const owWinRate = ((ost.wins / ost.count) * 100).toFixed(1);
+                    const owLosses = ost.count - ost.wins;
+                    const myAvgKDvsOw = (ost.mySumKD / ost.count).toFixed(2);
+                    const oppKDText = ost.oppCombatCount > 0
+                        ? `${(ost.oppKillsSum / ost.oppCombatCount).toFixed(1)}K / ${(ost.oppDeathsSum / ost.oppCombatCount).toFixed(1)}D`
+                        : "-";
+                    oppWeaponTableBody.innerHTML += `
+                        <tr>
+                            <td><strong style="color:#ff85bc;">${escapeHTML(owName)}</strong></td>
+                            <td>${ost.count}試合</td>
+                            <td style="color:var(--accent); font-weight:800;">${owWinRate}% (${ost.wins}勝${owLosses}敗)</td>
+                            <td>${myAvgKDvsOw}</td>
+                            <td style="color:var(--accent-cyan);">${oppKDText}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            const historyList = document.getElementById("matchHistoryList");
+            historyList.innerHTML = "";
+            if (filtered.length === 0) {
+                historyList.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 20px;">条件に一致する試合記録はありません</div>`;
+                return;
+            }
+
+            filtered.forEach(m => {
+                const dateStr = new Date(m.timestamp).toLocaleString("ja-JP", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+                const matchSeason = (m.season && String(m.season).trim()) ? String(m.season).trim() : detectSeasonFromTimestamp(m.timestamp);
+                const seasonBadge = `<span style="display:inline-block; background:rgba(56,189,248,0.12); color:var(--accent-cyan); border:1px solid rgba(56,189,248,0.35); border-radius:999px; padding:1px 8px; font-size:0.73rem; font-weight:700; margin-left:6px;">🗓 ${escapeHTML(matchSeason)}</span>`;
+                const locText = m.location && m.location !== "未設定" ? `📝 ${escapeHTML(m.location)}` : "";
+                const xpBadge = (m.xPower !== null && m.xPower !== undefined && !isNaN(Number(m.xPower)))
+                    ? `<span style="display:inline-block; background:rgba(250,204,21,0.14); color:var(--accent-yellow); border:1px solid rgba(250,204,21,0.4); border-radius:999px; padding:1px 8px; font-size:0.75rem; font-weight:800; margin-left:6px;">XP ${Number(m.xPower).toFixed(1)}</span>`
+                    : "";
+                const resBadge = m.result === "win"
+                    ? `<span class="result-win">WIN</span>`
+                    : `<span class="result-lose">LOSE</span>`;
+                const myWeaponLabel = m.myStats?.weapon ? `🔫 ${escapeHTML(m.myStats.weapon)}` : "";
+                const oppWeaponLabel = m.opponentStats?.weapon ? `⚔️ 相手: ${escapeHTML(m.opponentStats.weapon)}` : "";
+                const oppStatsLabel = m.opponentStats && (m.opponentStats.kills !== null || m.opponentStats.deaths !== null)
+                    ? ` (相手 ${m.opponentStats.kills ?? 0}K/${m.opponentStats.deaths ?? 0}D)`
+                    : "";
+
+                const el = document.createElement("div");
+                el.className = "match-item";
+                el.innerHTML = `
+                    <div class="match-info">
+                        <div class="match-title">${resBadge} ${escapeHTML(m.map)} <span style="font-size:0.8rem; font-weight:700; color:var(--accent-cyan);">[${escapeHTML(m.mode)}]</span>${seasonBadge}${xpBadge} ${locText ? `<span style="font-size:0.8rem; color:var(--text-muted); font-weight:normal; margin-left:6px;">(${locText})</span>` : ""}</div>
+                        <div>${dateStr} / 人数: <strong>${escapeHTML(m.teamSize)}</strong> (${escapeHTML(m.partyType)})</div>
+                        <div style="font-size:0.78rem; color:var(--accent); margin-top:2px;">${myWeaponLabel} ${oppWeaponLabel ? `<span style="color:#ff85bc; margin-left:8px;">${oppWeaponLabel}${escapeHTML(oppStatsLabel)}</span>` : ""}</div>
+                    </div>
+                    <div class="match-stats">
+                        <div>K/D: <strong>${Number(m.myStats?.kd || 0).toFixed(2)}</strong> (${m.myStats?.kills ?? 0}K / ${m.myStats?.deaths ?? 0}D) | 塗り: <strong>${Number(m.myStats?.turf || 0).toLocaleString()}p</strong></div>
+                        <button type="button" class="btn-danger" onclick="deleteMatch('${escapeAttr(m.id)}')" style="margin-top:6px;">削除</button>
+                    </div>
+                `;
+                historyList.appendChild(el);
+            });
+        }
+
+        function exportJSON() {
+            const fullBackup = {
+                version: 3,
+                exportedAt: new Date().toISOString(),
+                settings: {
+                    modes: MODES_DEF,
+                    maps: MAPS_DEF,
+                    customWeapons: CUSTOM_WEAPONS,
+                    customSeasons: CUSTOM_SEASONS
+                },
+                matches: matchesData
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(fullBackup, null, 2));
+            const dlAnchor = document.createElement("a");
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", `splatoon_stats_backup_${Date.now()}.json`);
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+            showToast("JSONバックアップを出力しました");
+        }
+
+        function importJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(event) {
+                try {
+                    const imported = JSON.parse(event.target.result);
+                    const applyMatches = (arr) => {
+                        memoryMatches = [...arr, ...memoryMatches];
+                        matchesData = [...arr];
+                        if (db) {
+                            const tx = db.transaction("matches", "readwrite");
+                            const store = tx.objectStore("matches");
+                            arr.forEach(item => store.put(item));
+                            tx.oncomplete = () => {
+                                loadMatches();
+                                showToast("試合データをインポートしました");
+                            };
+                        } else {
+                            renderDashboard();
+                            showToast("試合データをインポートしました");
+                        }
+                    };
+
+                    if (Array.isArray(imported)) {
+                        applyMatches(imported);
+                    } else if (imported && Array.isArray(imported.matches)) {
+                        if (imported.settings) {
+                            if (imported.settings.modes) {
+                                MODES_DEF = imported.settings.modes;
+                                await saveSettingToIDB("modes_def", MODES_DEF);
+                            }
+                            if (imported.settings.maps) {
+                                MAPS_DEF = imported.settings.maps;
+                                await saveSettingToIDB("maps_def", MAPS_DEF);
+                            }
+                            if (Array.isArray(imported.settings.customWeapons)) {
+                                CUSTOM_WEAPONS = imported.settings.customWeapons;
+                                await saveSettingToIDB("custom_weapons", CUSTOM_WEAPONS);
+                            }
+                            if (Array.isArray(imported.settings.customSeasons)) {
+                                CUSTOM_SEASONS = imported.settings.customSeasons;
+                                await saveSettingToIDB("custom_seasons", CUSTOM_SEASONS);
+                            }
+                            initDynamicFilters();
+                            updateFormModes();
+                            updatePartyAndTeammates();
+                        }
+                        applyMatches(imported.matches);
+                    } else {
+                        showToast("有効なJSONファイルではありません");
+                    }
+                } catch (err) {
+                    showToast("ファイルの読み込みに失敗しました");
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = "";
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            initDB();
+            fetchSplatoonSchedule(false);
+        });
+    </script>
+</body>
+</html>
