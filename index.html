@@ -2375,7 +2375,7 @@
 
             if (isXMatch && !isFlexible) {
                 noticeBox.style.display = "block";
-                noticeBox.textContent = "🎯 Xマッチはフレンド最大2人まで参加可能です（4人チーム時は野良1〜2人を選択してください）。";
+                noticeBox.textContent = "🎯 Xマッチは自分を含めてフレンド最大2人まで参加可能です（味方のうちフレンドは最大1人まで）。";
             } else if (!isFlexible) {
                 noticeBox.style.display = "block";
                 noticeBox.textContent = "🦑 スプラトゥーンの通常対戦は4人チーム（4v4）が基本です。";
@@ -2391,7 +2391,8 @@
                 const prevRandom = parseInt(randomSelect.value || "1", 10);
                 randomSelect.innerHTML = "";
 
-                const minRandoms = isXMatch ? Math.max(1, totalTeammates - 2) : 1;
+                // Xマッチでは自分を含めてフレンド最大2人（味方内のフレンドは最大1人）までなので、最低野良人数は totalTeammates - 1 以上にする
+                const minRandoms = isXMatch ? Math.max(1, totalTeammates - 1) : 1;
                 const maxRandoms = totalTeammates;
 
                 for (let r = minRandoms; r <= maxRandoms; r++) {
@@ -2432,9 +2433,12 @@
             if (partyType === "solo_queue") {
                 randomsCount = totalTeammates;
             } else if (partyType === "full_party") {
-                randomsCount = isXMatch ? Math.max(1, totalTeammates - 2) : 0;
+                randomsCount = isXMatch ? Math.max(1, totalTeammates - 1) : 0;
             } else {
                 randomsCount = parseInt(document.getElementById("inputRandomsCount").value || "1", 10);
+                if (isXMatch) {
+                    randomsCount = Math.max(1, Math.min(totalTeammates, randomsCount));
+                }
             }
 
             const partyCount = Math.max(0, totalTeammates - randomsCount);
